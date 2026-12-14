@@ -642,6 +642,7 @@ Chrome 的 iCloud 密码扩展不看 `<form>`，而是把整页的 input / texta
 - 文本 / 数据：`.page-title` `.page-sub` `.panel-title` `.panel-head` `.grad-text` `.link` `.muted` `.small` `.tiny` `.num` `.mono`
   `.pill`（+ 色：`cyan` `violet` `green` `red` `amber`，v0.14.0 加 `slate` `pink`）`.amt-*` `.stat-*` `.bar` `.bar-fill` `.tbl` `.table-wrap` `.empty` `.term*`
 - 动效：`.rise` `.stagger` `.shake` `.spot`
+  - `.stagger` 只给直接子元素依次加入场动画，**不带任何间距**。页面根用它时，页头之后的内容要放进一个 `.stack`（块间建议 `.stack.u-gap-6`，12px）；页头后直接并列多张卡片、`.tabs` 或 `.period-nav`，它们会贴在一起。也不要靠内联 `margin-top` 或 `.section` 的上边距去撑开并列块。
 - 工具位：`.corner-panel`（项目自己的工具位弹层挂它 + `claimCornerPanel`，见 §5）；
   v0.13.0 起 `.corner-tool`（工具位按钮外观）、`.corner-badge`（角标）、`.corner-clear`（让位）也是公开 API
 - v0.13.0 新增（§12）：`.warn-text` `.hint` `.callout`（`.ok/.warn/.err/.info`）`.tabs` `.tab`（`.compact` `.scroll`）`.seg`
