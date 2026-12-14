@@ -4756,7 +4756,7 @@ textarea.field { vertical-align: top; }
 .stat.compact .stat-value { font-size: var(--fs-lg); }
 /* 卡里的明细（dl.kv.end）：上方细线隔开 */
 .stat > .kv { margin-top: var(--sp-3); padding-top: var(--sp-2); border-top: 1px solid var(--line-soft); }
-.stat > .kv.end > dd { font-weight: 600; color: var(--text); }
+.stat > .kv.end > :is(dd, div > dd) { font-weight: 600; color: var(--text); }
 
 /* ---------- 键值列表补充（在 dl.kv 上）----------
    .kv.end：值列靠右、等宽数字（明细 / 金额），窄屏也保持左右两列；.kv.compact：行距小一档；
@@ -4766,12 +4766,12 @@ textarea.field { vertical-align: top; }
 :where(.kv > div) { display: contents; }
 .kv.compact { gap: var(--sp-1) var(--sp-3); }
 .kv.end { grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-1) var(--sp-3); align-items: baseline; }
-.kv.end > dd { margin-bottom: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.kv.end > :is(dd, div > dd) { margin-bottom: 0; text-align: right; font-variant-numeric: tabular-nums; }
 
 .copyable { display: flex; align-items: center; gap: var(--sp-1); min-width: 0; }
 .copyable > :first-child:not([data-copy]) { min-width: 0; overflow-wrap: anywhere; }
 .copyable > [data-copy] { flex: none; transition: opacity var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-base) var(--ease); }
-.kv.end > dd.copyable { justify-content: flex-end; }
+.kv.end > :is(dd, div > dd).copyable { justify-content: flex-end; }
 @media (hover: hover) and (pointer: fine) {
   .copyable > [data-copy] { opacity: 0; }
   .copyable:hover > [data-copy], .copyable > [data-copy]:focus-visible, .copyable > [data-copy][data-copied] { opacity: 1; }
