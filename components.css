@@ -2308,6 +2308,15 @@ select.field.small { padding-right: 30px; }
   /* 窄屏放不下时两行均分，不留单字孤行 */
   text-wrap: balance;
 }
+/* 窄屏单行（v0.34.1）：右上工具位按钮多时，28px 的标题会被挤成两行、页头高一截。
+   加 .one-line 后 ≤767px（与 .app-tabbar 同一断点）缩到 --fs-xl、不换行；宽屏照旧 */
+@media (max-width: 767px) {
+  .app-title.one-line {
+    font-size: var(--fs-xl);
+    white-space: nowrap;
+    text-wrap: nowrap;
+  }
+}
 .app-sub {
   margin: 0;
   font-size: var(--fs-sm);
