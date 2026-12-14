@@ -37,7 +37,12 @@ const NAMES = [
   // v0.30.0：助手入口 / 计算 / 包裹 / 点按提示
   "sparkles", "calculator", "package", "pointer",
   // v0.30.0：天气（sun / moon 见上）
-  "cloud", "cloud-sun", "cloud-moon", "cloud-rain", "cloud-drizzle", "cloud-snow", "cloud-lightning", "cloud-fog", "wind"
+  "cloud", "cloud-sun", "cloud-moon", "cloud-rain", "cloud-drizzle", "cloud-snow", "cloud-lightning", "cloud-fog", "wind",
+  // v0.35.0：记账 / 导航
+  "list", "receipt", "wallet", "inbox", "chart-column", "chart-line", "heart",
+  "calendar-check", "archive", "archive-restore", "banknote",
+  "split", "undo-2", "hand-coins", "tag", "list-checks",
+  "credit-card", "landmark", "key-round", "smartphone", "unlink", "history", "file-up"
 ];
 
 /** Lucide 旧名 → 现名（Lucide 改过名的常用图标，两种写法都认） */
@@ -49,7 +54,9 @@ const ALIASES = {
   "x-circle": "circle-x",
   "more-horizontal": "ellipsis",
   "more-vertical": "ellipsis-vertical",
-  "home": "house"
+  "home": "house",
+  "bar-chart-3": "chart-column",
+  "line-chart": "chart-line"
 };
 
 const pkg = process.argv[2];

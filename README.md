@@ -401,6 +401,26 @@ autoUpdate({ current: document.documentElement.dataset.version, check: () => fet
 <div class="list divided"><a class="list-row warn" href="…">…</a></div>
 ```
 
+### 侧栏 · 主数字 · 筛选胶囊 · 弹层二级页 · 菜单图标 · 柱状图（v0.35.0）
+
+桌面侧栏 `.app-sidebar`（与底部标签栏互补显示，≥768px）、`.tabbar-only`、主数字块 `.stat.hero`、可删的筛选胶囊 `.chip.removable`、
+弹层返回键 `.sheet-back` 与子页过渡 `.sheet-page`、菜单项图标与静态菜单列表 `.menu-list`，以及可点读数的柱状图 `./chart`。细则见 DESIGN.md §16.8，手测页 `demo/components-v035.html`。
+
+```html
+<nav class="app-sidebar" aria-label="主导航">
+  <div class="app-brand"><span class="app-title">记账</span></div>
+  <a class="app-side-item" href="/" aria-current="page"><i data-icon="house"></i><span class="app-side-label-text">首页</span></a>
+  <div class="app-side-foot"><a class="app-side-item" href="/settings"><i data-icon="settings"></i><span class="app-side-label-text">设置</span></a></div>
+</nav>
+<div class="glass stat hero"><div class="stat-label">这期还能花</div><div class="stat-value">¥48,000</div></div>
+<button type="button" class="chip removable" aria-label="移除筛选：餐饮">餐饮</button>
+```
+
+```js
+import { mountColumnChart } from "@szyyw/design/chart";
+mountColumnChart(el, { categories, series: [{ name: "支出", values, tone: "exp" }], format: (v) => `¥${v.toLocaleString()}`, onSelect: (i) => {} });
+```
+
 ### 刻度与交互状态（v0.28.0）
 
 `tokens.css` 带一套明暗无关的刻度：字号 `--fs-*`、行高 `--lh-*`、圆角 `--r-*`、控件高度 `--h-sm/md/lg`（28 / 36 / 44）、间距 `--sp-1…6`、
@@ -460,6 +480,7 @@ autoUpdate({ current: document.documentElement.dataset.version, check: () => fet
 | `./table` | `enhanceSortTable`（可排序表头，DESIGN.md §16.4） |
 | `./lightbox` | `openLightbox`、`enhanceLightbox`、`LIGHTBOX_TEXTS`（原图查看器：渐进加载、放大平移、跟手翻页、缩略图带、手机下拉关闭，DESIGN.md §16.5） |
 | `./webapp` | `isStandalone`、`fitViewport`、`autoUpdate`、`defaultIsBusy`、`focusInput`（主屏 Web App：整屏跟随可见视口、新版本自动刷新、触屏不平白弹键盘，DESIGN.md §16.6） |
+| `./chart` | `mountColumnChart`、`niceScale`（可点读数的柱状图：分组 / 堆叠 + 折线，点一列先显示读数，DESIGN.md §16.8） |
 | `./icons` | `icon`、`iconSvg`、`enhanceIcons`、`hasIcon`、`ICON_NAMES`、`LUCIDE_VERSION`（Lucide 线性图标，DESIGN.md §16.2） |
 | `./version` | `VERSION`、`REPO` |
 

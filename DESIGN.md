@@ -130,7 +130,7 @@ z-index 1   .app-frame       内容层
 z-index 20  .section-head.sticky  吸顶小标题（v0.22.0，内容层里；被标题行盖过）
 z-index 21  .page-head.sticky     吸顶标题行（v0.22.0；低于应用自己的顶栏 30，不盖工具位 / 弹层 / sheet）
 z-index 29  .app-frame::before   状态栏遮罩（v0.32.0，§16.6；内容层里、fixed、高 = 顶部安全区，盖住上滚的内容，低于顶栏）
-z-index 30  侧栏 / 顶栏（sticky/fixed + backdrop-blur）
+z-index 30  侧栏 .app-sidebar（v0.35.0，§16.8）/ 应用自己的顶栏（sticky/fixed + backdrop-blur）
 z-index 40  底部导航 .app-tabbar（v0.34.0，§16.7）/ .action-bar 底部操作条（v0.30.0，§16.4）
 z-index 45  .corner-tools    右上角工具位
 z-index 46  .corner-panel    工具位弹层（外观 / 背景参数、应用切换器、账户菜单、语言；无遮罩）
@@ -395,6 +395,9 @@ v0.32.0：以主屏 App（standalone）打开时，外观弹层头部、关闭�
 - **动效只有入场 `rise`**，不滑、不淡入遮罩；`prefers-reduced-motion` 下去掉
 - **同一时刻只开一个**（claimCornerPanel 互斥）
 
+- **菜单式弹层**（v0.35.0）：一列跳转 / 操作项直接写 `<nav class="glass corner-panel menu-list">` + `.menu-item`（可带 `./icons` 图标），内距自动为 8（同心圆角 16 = 8 + 8），
+  不必借用账户菜单的内部类。只在手机上需要的全局「⋯」菜单，按钮用 `createCornerButton({ className: "tabbar-only" })`（§16.8）。
+
 `--corner-rail-h`（工具位实测高度）仍然发布，给需要「让开这条」的其他浮层用。
 
 ### 给工具位让位（`--corner-rail-w` / `.corner-clear`，v0.13.0）
@@ -560,6 +563,9 @@ v0.9.0 之前它是带遮罩、锁滚动、从右侧滑入的抽屉，已统一�
       </div>
     </div>
     ```
+  - 弹层内二级页（v0.35.0，§16.8）：`.sheet-head` 里依次放 `button.sheet-back`（返回）、`.sheet-title`、`.close-x`；子页内容包在 `.sheet-page`（可与 `.sheet-body` 同一元素），
+    切换时写 `data-enter="forward" | "back"`。三条约定：子页里 Esc / 点遮罩由应用在 `mountOverlay` 的 `onClose` 里决定先回上一页还是直接关；
+    切换后焦点移到子页标题（`tabindex="-1"`）或第一个输入框；`.sheet-foot` 只放当前子页的主操作
 - 动画终帧必须 `transform: none`——fill-mode 残留 transform 会困住子孙 fixed 弹层
 - 空状态：居中 emoji + 一句引导文案（`.empty`）
 
@@ -682,6 +688,10 @@ Chrome 的 iCloud 密码扩展不看 `<form>`，而是把整页的 input / texta
 - v0.34.0 新增（§16.7）：`.app-tabbar` `.app-tab`（`[aria-current="page"]`）`.app-tab-label` `.tabbar-hide`；
   `.period-nav` `.period-prev` `.period-next` `.period-current`（span / a / details）`.period-select`；`.list-row.ok/.warn/.err/.info/.idle`；
   CSS 变量 `--tabbar-space`（包写，可读）；`--mask-chevron-*` 是内部变量，别引用
+- v0.35.0 新增（§16.8）：`.app-sidebar` `.app-side-item`（`[aria-current="page"]`）`.app-side-label-text` `.app-side-label` `.app-side-foot` `.tabbar-only`；
+  `.stat.hero` `.chip.removable` `.sheet-back` `.sheet-page`（属性 `data-enter="forward|back"`）`.menu-list`、`.menu-item > .icon` 与 `.menu-item[aria-current]`；
+  `.chart` `.chart-readout` `.chart-readout-actions`；CSS 变量 `--sidebar-space`（包写，可读）；JS `./chart`（`mountColumnChart` `niceScale`）。
+  `.chart-*` 的其余类（`.chart-frame` `.chart-plot` `.chart-bar` …）是内部结构
 - v0.24.0 新增（§16）：`.depth-carousel` 及其 `__*` 子类与状态类、CSS 变量 `--dc-height` `--dc-min-height` `--dc-tint` `--dc-fit`；JS `./depth-carousel`（`mountDepthCarousel`）
 - v0.15.0 新增（§14）：JS `./techtext`（`mountTechText` `enhanceTechText` `DEFAULTS`）、`mountChrome({ techText })` 与 `handle.techText`；
   类 `.tech-text`（JS 加在被增强的元素上，可用来写选中色等外观）。`.tech-text-canvas` 是内部实现，别套用
@@ -719,7 +729,8 @@ Chrome 的 iCloud 密码扩展不看 `<form>`，而是把整页的 input / texta
 | `.tbl.hover` | 行悬停着色 | — |
 | `th[aria-sort]` / `th.sorted` | 可排序列箭头（none ↕ / ascending ↑ / descending ↓），`.sorted` 高亮 | 自写排序箭头 |
 | `.col-num` | 数字列：右对齐 + 等宽数字（th、td 都加） | 某看板类应用 `.r.num`、某记账类应用 `.data-tbl .num` |
-| `.menu-wrap > .menu > .menu-item`（+ `attachMenu`） | 行操作 ⋯。在 `.table-wrap` / `.glass` 里必须用 menu.js 的 `attachMenu`（打开时搬到 body 下 fixed，不被裁切） | 某看板类应用 `.menu` + 自写定位 |
+| `.menu-wrap > .menu > .menu-item`（+ `attachMenu`） | 行操作 ⋯。在 `.table-wrap` / `.glass` 里必须用 menu.js 的 `attachMenu`（打开时搬到 body 下 fixed，不被裁切）。v0.35.0：项里的 `./icons` 图标 16px、`--text-dim`（`.danger` / `.armed` 跟随文字色），当前项 `aria-current` 着色族 | 某看板类应用 `.menu` + 自写定位 |
+| `.menu-list > .menu-item`（v0.35.0） | 不带定位的静态菜单列表（纵向、项间 2px、内距 4、最小宽 160）；放进 `.corner-panel` 内距 8，也可放 `.drawer-body` / `.sheet-body` / `.inner` 里 | 工具位弹层里借用的账户菜单内部类 |
 | `dl.kv` | 键值列表；≤520px 上下排 | cosme `.kv`、某看板类应用 `#set-status .kv` |
 | `.drawer` | 右侧抽屉（`.drawer-head/.drawer-body/.drawer-foot`），开合用 `hidden`；手机全宽；旋钮 `--drawer-w` / `--drawer-top` | portal `.portal-drawer` + `.drawer-body/.drawer-foot` |
 | `.app-header` | 页头：`.app-brand`（`.app-title` + `.app-sub`）+ `.app-actions`，右侧自动让位工具位、可换行 | 四个应用自写的 `.brand-title` / `.brand-sub` / 顶栏 padding |
@@ -898,7 +909,7 @@ Chrome 的 iCloud 密码扩展不看 `<form>`，而是把整页的 input / texta
 - 底层画在 `::before`（z-index -1），不新建层叠上下文：`.drawer` / `.sheet` / `.overlay` / `.corner-panel` 等 fixed 浮层与
   `.page-head.sticky` / `.section-head.sticky` 吸顶标题的层级都照旧（§3）。顶栏给工具位让位仍用 `.corner-clear` / `--corner-rail-w`。
 - `.app-frame` 与 `.app-main` 分两层写：别把两个类放在同一个元素上（`.app-frame` 是内容层，`.app-main` 是其中居中的一栏）。
-- 带侧栏、主体偏移的布局（如桌面左侧栏）不要用它。手测页 `demo/app-main.html`（`?veil=0` 为没有半透明底的对照组）。
+- 带侧栏的布局：用包里的 `.app-sidebar`（v0.35.0，§16.8）时照常用——`.app-frame` 左内距自动让出侧栏宽，`.app-main` 在剩下的内容区里居中；自写侧栏、主体偏移的布局不要用它。手测页 `demo/app-main.html`（`?veil=0` 为没有半透明底的对照组）。
 
 ## 14. TechText 字标（v0.15.0）
 
@@ -1112,14 +1123,19 @@ cell.innerHTML = iconSvg("copy");                    // 字符串：模板拼接
 - 尺寸自动适配（不必传 `size`）：`.btn-icon` 16px、`.btn-icon.xs` 14px、`.close-x` 18px、`.field-clear` 16px、`.pager-btn` 16px、`.toast-close` 14px；
   `.btn` `.btn-ghost` `.chip` `.tab` `.seg > *` 里为 1.15em，并与文字间隔 0.4em（含图标时这些元素改为 `inline-flex`）；`.link` 里跟文字同行。正文里 1em、对齐基线。
 - 名字是编译期穷举的（`IconName`），运行时未知名字直接抛错，不画占位；`hasIcon(name)` 给外部输入做判断。
-  另认 Lucide 改名前的常用旧名：`alert-triangle` `alert-circle` `help-circle` `check-circle` `x-circle` `more-horizontal` `more-vertical` `home`。
-- 收录（88 枚，`ICON_NAMES`；手测页 `demo/icons.html` 全列）：
+  另认 Lucide 改名前的常用旧名：`alert-triangle` `alert-circle` `help-circle` `check-circle` `x-circle` `more-horizontal` `more-vertical` `home`，v0.35.0 加 `bar-chart-3`（= `chart-column`）`line-chart`（= `chart-line`）。
+- 收录（113 枚，`ICON_NAMES`；手测页 `demo/icons.html` 全列）：
   增减 `x` `plus` `minus` `check`；方向 `chevron-left/right/up/down` `chevrons-left/right` `arrow-left/right/up/down` `arrow-up-right` `arrow-left-right` `arrow-down-right` `chevrons-up-down`（v0.30.0）、`arrow-right-to-line` `arrow-right-from-line`（v0.33.0，移入 / 移出、转入 / 转出）；
   操作 `copy` `clipboard` `external-link` `link` `refresh-cw` `rotate-ccw` `search` `filter` `trash-2` `pencil` `save` `download` `upload` `share-2` `send`；
   视图 `zoom-in` `zoom-out` `maximize` `minimize` `maximize-2` `minimize-2` `scan`（1:1 原尺寸）`eye` `eye-off` `menu` `ellipsis` `ellipsis-vertical` `grip-vertical` `settings` `sliders-horizontal`；
   状态 `info` `circle-help` `circle-alert` `triangle-alert` `circle-check` `circle-x` `loader` `loader-circle`（配 `spin`）；
   对象 `user` `users` `lock` `log-in` `log-out` `house` `calendar` `clock` `mail` `mic` `bell` `image` `file` `file-text` `folder` `star` `sun` `moon` `monitor`；
-  v0.30.0 补 `sparkles`（助手入口，替代 ✦）`calculator` `package`（替代 📦）`pointer`（点按提示，替代 👆），天气 `cloud` `cloud-sun` `cloud-moon` `cloud-rain` `cloud-drizzle` `cloud-snow` `cloud-lightning` `cloud-fog` `wind`（配 `sun` / `moon`）。
+  v0.30.0 补 `sparkles`（助手入口，替代 ✦）`calculator` `package`（替代 📦）`pointer`（点按提示，替代 👆），天气 `cloud` `cloud-sun` `cloud-moon` `cloud-rain` `cloud-drizzle` `cloud-snow` `cloud-lightning` `cloud-fog` `wind`（配 `sun` / `moon`）；
+  v0.35.0 补记账 / 导航一组（23 枚）：导航 `list`（流水）`receipt`（账单）`wallet`（账户）`inbox`（待办）`chart-column`（回顾）`chart-line`（趋势）`heart`（专题账本）；
+  账单 `calendar-check`（这期 / 已扣）`archive`（归档、不再扣的账单）`archive-restore`（找回归档、回收站还原）`banknote`（现金）；
+  流水操作 `split`（分成几份）`undo-2`（退款、撤销）`hand-coins`（垫付 / 借出）`tag`（分类）`list-checks`（逐个过、批量选择）；
+  账户 / 同步 / 导入 `credit-card` `landmark`（贷款、债务）`key-round`（改登录信息）`smartphone`（验证码、手机号）`unlink`（解除同步）`history`（回溯、最近记录）`file-up`（导入文件）。
+  尺寸照包里的自适应规则（`.app-tab` 22、`.app-side-item` 18、`.btn-icon` 16、`.menu-item` 16、`.row-lead` 20），不另加样式。
 - 要加图标：在 `scripts/build-icons.mjs` 的 `NAMES` 里加 Lucide 名字，按脚本头的说明从 `lucide-static` 重新生成，发版。不在应用里手抄 SVG。
 - 包内已改用：外观弹层关闭键、Swipe Toast 的语气图标与关闭键、分页器翻页键、Glide Select 的箭头与勾、Depth Carousel 的左右键与加载失败图标。
   右上角工具位的三枚图标（切换器 / 账户 / 外观）与 Branched Menu、Status Mark、Lattice Loader 的图形按各自设计保留。
@@ -1245,6 +1261,8 @@ cell.innerHTML = iconSvg("copy");                    // 字符串：模板拼接
 - `.filter-bar`：一行「搜索（吃剩余宽，基准 14rem）+ `.chip-row`（`.scroll` 不换行横滑、给焦点环留位）+ `.filter-meta`（靠右的计数 / 操作）」；≤640px 搜索独占一行、chip 行在下一行横滑。
   筛选条里搜索用 `.field.small`，与 `.chip` 同为 36。chip 选中用着色族，计数用 `.count`。
 - 迁移：`.search-box` + 自写图标定位、`.filters` + `.filter-chip` → 上面的结构；自写的 `::-webkit-search-cancel-button` 隐藏删掉。
+- 已生效的条件（v0.35.0，§16.8）：`<button type="button" class="chip removable" aria-label="移除筛选：三菱">三菱</button>`，整颗点一下就移除；行尾「清除全部」用 `button.link` 或 `.btn-ghost.btn-small`。
+  迁移：自写的 `.chip-x`（胶囊里再套一个 × 按钮）→ `.chip.removable`。
 
 ### 登录卡外壳 `.auth-shell` `.auth-card`
 
@@ -1403,6 +1421,8 @@ cell.innerHTML = iconSvg("copy");                    // 字符串：模板拼接
 - 卡里的明细：`.stat > dl.kv.end`（上方细线隔开，值 600）。`.stat-grid` 新旋钮 `--stat-min`（列宽下限，缺省 150px）。
 - 与旧类：`.stat-card`（v0.13.0）保留，等价于 `.glass.stat` 的内距；两者可以叠用（`.glass.stat-card.stat.err`）。
 - 迁移：`.stat-card.alert`（自写红底红字）→ `.stat.err`；`.stat-detail`（dl 明细）→ `.stat > .kv.end`，`.stat-unit` 名字相同可直接删自写；`.dv-stats .stat-card` 的小内距 → `.stat.compact`。
+- 主数字块 `.stat.hero`（v0.35.0，§16.8）：一页最重要的那个数（手机约 32px、≥900px 约 39px），`.stat-grid` 里占满整行。
+  迁移：自写的 `.stat-value.stat-hero` → `.stat.hero`；`.stat-value.stat-sm` → `.stat.compact`。
 
 ### 键值列表补充（在 `dl.kv` 上）
 
@@ -1739,6 +1759,181 @@ autoUpdate({
 - 与选中（`.selected` / `[aria-selected]` / `[aria-current]`）、按下叠用时色条保留，选中行（含 `.err`）悬停仍是选中底；未选中的 `.err` 可点行悬停在淡红底上再叠一层衬底。
 - 状态是逐行的，写在 `.list-row` 上（写在 `.list` 容器上不生效）。行首的 `.dot` 是否同时放由应用决定（色条表示整行状态，点适合表示多种状态之一）。
 - 迁移：待办 / 告警列表里自写的 `border-left` 状态条、`.row-warn` 一类 → `.list-row.warn` 等。
+
+## 16.8 侧栏 · 主数字 · 筛选胶囊 · 弹层二级页 · 菜单图标 · 柱状图（v0.35.0）
+
+记账类应用重做导航与首页时缺的几件，其他应用同样用得上：桌面侧栏（底部标签栏的桌面对应件）、只在有标签栏时出现的元素、主数字块、可删的筛选胶囊、
+弹层里的二级页、菜单项图标与静态菜单列表，以及可点读数的柱状图 `./chart`。CSS 件全部按 §3.1 刻度、颜色只从 token；纯新增，既有类的表现不变
+（例外见「可见变化」）。手测页 `demo/components-v035.html`（`?scheme=light`、`?bar=1` 显示操作条，页内有 375 / 820 宽预览框）。
+
+### 侧栏导航 `.app-sidebar`
+
+```html
+<!-- 与 .app-tabbar 写在同一页（都放在 .app-frame 里），同一组链接，由 CSS 切换显示 -->
+<nav class="app-sidebar" aria-label="主导航">
+  <div class="app-brand"><span class="app-title">记账</span></div>
+  <a class="app-side-item" href="/" aria-current="page"><i data-icon="house"></i><span class="app-side-label-text">首页</span></a>
+  <a class="app-side-item" href="/tx"><i data-icon="list"></i><span class="app-side-label-text">流水</span></a>
+  <a class="app-side-item" href="/todo"><i data-icon="inbox"></i><span class="app-side-label-text">待办</span><span class="badge">3</span></a>
+  <div class="app-side-label">更多</div>
+  <a class="app-side-item" href="/review"><i data-icon="chart-column"></i><span class="app-side-label-text">回顾</span></a>
+  <div class="app-side-foot">
+    <a class="app-side-item" href="/settings"><i data-icon="settings"></i><span class="app-side-label-text">设置</span></a>
+  </div>
+</nav>
+…
+<nav class="app-tabbar" aria-label="主导航">…同样的主组…</nav>
+```
+
+- **何时显示**：与 `.app-tabbar`（§16.7）互补。页面里的 `.app-tabbar` 正显示时（≤767px，或 `standalone` + `pointer: coarse`）侧栏隐藏；其余情况 ≥768px 显示。
+  页面里没有 `.app-tabbar`（或它带 `hidden`）时 ≥768px 显示。767 / 768 两侧总有一个在，中间没有空档；键盘弹起（`html.kb-open`）标签栏收起时侧栏也不出来，不跳版。纯 CSS（`:root:has(…)`），不要求 JS。
+- **结构**：`.app-brand`（已有，标题收到 `--fs-xl`、单行省略，下方留 `--sp-4`）→ `a.app-side-item`（SPA 可用 `button`）→ 可选组标题 `.app-side-label`（12/600、字距 .06em）→ 次组 →
+  `.app-side-foot`（沉到底，放设置等）。项内一枚 `./icons` 图标（18px）+ `.app-side-label-text`（单行省略）+ 可选 `.badge` / `.badge.neutral` / `.badge-dot`（靠右、行内，不贴角）。
+- **外观与层级**：fixed 贴左、上下撑满，宽 `--sidebar-w`（224）+ 左侧安全区，层级 30（§3）；`--sheet-bg` 毛玻璃 + 右边线 `--glass-border` + `--glass-inset`（与 `.app-tabbar` 同一套）；
+  内容超高时内部滚动（不露滚动条、`overscroll-behavior: contain`）。
+- **项**：高 `--h-md`（触屏 `--h-touch`）、圆角 8、14/500、`--text-dim`；悬停衬 `--hover-tint`，按下 .97，焦点环向内收 2px，禁用 `[aria-disabled=true]` .45。
+  当前项 `aria-current="page"`：着色族底 + 1px 描边、字 `--text` 600、图标 accent（与 `.app-tab` 当前项一致）。选中态由路由写，包里没有 JS。
+- **让位**：侧栏显示时 `:root` 写 `--sidebar-space`（= 侧栏实宽，含左侧安全区；侧栏不显示时为 0）。页面里有 `.app-sidebar` 时包自动处理：`.app-frame` 左内距让出侧栏、
+  `.app-main` 左内距不再叠加左侧安全区（已由侧栏吃掉）、toast 与 fixed 的 `.action-bar` 在内容区里居中。不用 `.app-frame` 的应用自己写 `margin-left: var(--sidebar-space, 0px)`。
+  吸顶标题 `.page-head.sticky`（21）在内容区里，被侧栏（30）盖住的部分无需处理。
+- 迁移：自写的 `.sidebar` / `.side-item` / `.side-settings` + 自写断点（如 ≥900px 才出现，768–899px 之间就没有导航）→ `.app-sidebar`，同一页再放 `.app-tabbar`；
+  主体的 `margin-left: var(--sidebar-w)` 删掉。
+
+### 只在有底部标签栏时显示 `.tabbar-only`
+
+- 与 `.tabbar-hide` 互补：页面里有 `.app-tabbar` 且它正显示时（同一媒体条件），`.tabbar-only` 保持元素原有的 `display`，不去覆盖；其余情况 `display: none`。
+  `html.kb-open` 时不跟着隐藏，免得版面跳动。隐藏规则的特异性最低 (0,2,0)，别在同一元素上用更高特异性的规则写 `display`。
+- 典型用法：手机上没有侧栏，侧栏里次级入口（回顾、设置、回收站…）收进右上角一枚「⋯」：
+
+  ```js
+  const more = createCornerButton({ icon: iconSvg("ellipsis", { size: 18 }), label: "更多", className: "tabbar-only", onClick: toggle });
+  // 弹层：<nav class="glass corner-panel menu-list" hidden>….menu-item…</nav>，打开时 claimCornerPanel(close)
+  ```
+
+  按钮出现 / 消失时工具位尺寸变化，corner.js 的 ResizeObserver 重量 `--corner-rail-w`，全宽顶栏的让位跟着变。
+- 不要在应用里抄 `.app-tabbar` 的两段断点来做同样的事——以后断点一改就对不上。
+
+### 主数字块 `.stat.hero`
+
+```html
+<div class="glass stat hero">                                  <!-- 超支时加 .err，整块变红 -->
+  <div class="stat-label">这期还能花</div>
+  <div class="stat-value">¥48,000</div>
+  <div class="stat-foot"><span class="stat-sub">平均每天 ¥8,000</span></div>
+  <details class="disclosure flush"><summary>怎么算的</summary><div class="disclosure-body">…</div></details>
+</div>
+```
+
+- `.stat` 的修饰类：数字手机 `calc(--fs-2xl × 1.25)`（约 32）、≥900px `× 1.5`（约 39，与 `.stat-value` 的放大断点一致），600、`--lh-tight`、等宽数字、字距 -0.01em，过长时换行。
+  `.stat-label` 13、`.stat-unit` 15、`.stat-foot` / `.stat-sub` / `.stat-trend` 13，与数字间距 `--sp-2`；块内的 `.disclosure.flush` 上间距 `--sp-2`。内距沿用 `.stat.glass` 的 16。
+- 语义 `.ok/.warn/.err/.info` 与其他 `.stat` 相同：数字着色，配 `.glass` 时整块淡底 + 45% 描边。`.stat-grid` 里的 `.stat.hero` 占满整行，旁边照常放 `.stat.compact`。
+- 迁移：`.stat-value.stat-hero` → `.stat.hero`；`.stat-value.stat-sm` → `.stat.compact`（包里已有，不新增类）。
+
+### 可删的筛选胶囊 `.chip.removable`
+
+```html
+<div class="chip-row scroll">
+  <button type="button" class="chip removable" aria-label="移除筛选：三菱">三菱</button>
+  <button type="button" class="chip removable" aria-label="移除筛选：餐饮">餐饮</button>
+  <button type="button" class="link">清除全部</button>
+</div>
+```
+
+- 整颗胶囊就是「移除」按钮（也可以是 `a`），里面不再套按钮，避免嵌套按钮。`aria-label` 由应用写明移除的是哪一项。
+- 外观：`.chip` 的 md 档（36、pill、13/500），缺省着色族（`--selected-bg` / `--selected-border` / accent 字），表示已生效的条件；行尾 14px 的 x（透明度 .7），右内距收到 8。
+  悬停 x 变实、描边加深到 accent 70%；按下 .97、焦点环、禁用 .45 沿用 `.chip`。触屏下点按区上下扩到 `--h-touch`，外观不变。
+- 移除后把焦点移到相邻的胶囊（没有了就移到「筛选」按钮），键盘用户不会丢焦点。不改 `.chip` / `.chip.active` 的表现。
+- 迁移：胶囊里再套一个 × 按钮的自写写法（`.chip-x` 一类）→ `.chip.removable`。
+
+### 弹层内二级页 `.sheet-back` + `.sheet-page`
+
+```html
+<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="t">
+  <div class="sheet-head">
+    <button type="button" class="sheet-back" aria-label="返回"></button>   <!-- 留空（标签间不留空白）自动画 chevron-left -->
+    <h2 class="sheet-title" id="t" tabindex="-1">分成几份</h2>
+    <button type="button" class="close-x" aria-label="关闭"></button>
+  </div>
+  <div class="sheet-body sheet-page" data-enter="forward">…</div>
+  <div class="sheet-foot"><button class="btn">确认</button></div>
+</div>
+```
+
+- 返回键 32×32（与 `.close-x` 同档）、无边框、圆角 8、图标 18、`--text-dim`；悬停衬底、按下 .97、焦点环；触屏点按区扩到 40。左外距 -8，图标与正文左缘对齐。
+  写了文字（`<button class="sheet-back">返回</button>`）时变成 chevron + 文字；放 `./icons` 图标则只显示该图标。`.drawer-head` 里同样适用。
+  有返回键时标题吃掉剩余宽度、单行省略（返回键 `hidden` 时也成立，头部不跳）。
+- **切换过渡**：子页内容包在 `.sheet-page` 里——可与 `.sheet-body` 写在同一元素上，也可以是包住头 / 体 / 脚的一层（这时继续纵向排版，体照常内部滚动）。
+  切换时写 `data-enter="forward"`（进入子页）或 `"back"`（返回）：从 ±16px 位移加淡入到位，`--dur-base`、`--ease-out`，fill-mode `backwards`，终帧不残留 transform（§8）；
+  位移期间弹层左右缘裁切，不露出。reduced-motion 下无动画。同一方向连续切换要重新触发：React 换 `key`，原生 DOM 先清掉 `animation` 再还原。
+- **不提供 JS**，子页状态由应用管理。三条约定：
+  1. 子页里按 Esc、点遮罩、往下拖：由应用在 `mountOverlay` 的 `onClose` 里决定先回上一页还是直接关闭（推荐先回上一页，回到第一页再关）。
+  2. 切换后把焦点移到子页标题（`tabindex="-1"`）或第一个输入框。
+  3. `.sheet-foot` 只放当前子页的主操作；第一页的「⋯」入口在子页里藏起来。
+- `dragClose` 的拖动区不会被返回键触发（按钮已被排除在手势之外）。
+- 迁移：弹层里「⋯ → 另开一个弹层」或页内整块显隐的自写写法 → 同一弹层里的子页 + `.sheet-back`。
+
+### 菜单项图标与静态菜单列表 `.menu-item > .icon` · `.menu-list`
+
+```html
+<div class="menu" hidden>
+  <button class="menu-item"><i data-icon="split"></i>分成几份</button>
+  <button class="menu-item danger"><i data-icon="trash-2"></i>删除</button>
+</div>
+
+<nav class="glass corner-panel menu-list" aria-label="更多" hidden>   <!-- 工具位弹层：内距 8，同心圆角 16 = 8 + 8 -->
+  <a class="menu-item" href="/review" aria-current="page"><i data-icon="chart-column"></i>回顾</a>
+  <div class="menu-sep"></div>
+  <a class="menu-item" href="/trash"><i data-icon="trash-2"></i>回收站</a>
+</nav>
+```
+
+- `.menu-item` 里的 `./icons` 图标 16px、`--text-dim`；`.danger` 与 `.armed` 里跟随文字色。当前项 `[aria-current]`（不是 `"false"`）用着色族：`--selected-bg` 底、accent 字与图标，悬停不变（与语言列表、应用切换器的当前项一致）。
+- `.menu-list`：不带定位的菜单列表（纵向 flex、项间 2px、内距 4、最小宽 160）。放进 `.corner-panel`（写在面板里，或与面板同一元素）内距 8；也可以放在 `.drawer-body`、`.sheet-body`、`.inner` 里。里面照常放 `.menu-item` 与 `.menu-sep`。
+- 迁移：工具位弹层里借用账户菜单内部类（`.account-menu-item` 等）的写法 → `.corner-panel.menu-list > .menu-item`。
+
+### 柱状图 `./chart`
+
+```js
+import { mountColumnChart } from "@szyyw/design/chart";
+const chart = mountColumnChart(el, {
+  categories: ["9 月", "10 月", "11 月"],
+  series: [{ name: "收入", values: [300000, 300000, 310000], tone: "inc" }, { name: "支出", values: [260000, 285000, 330000], tone: "exp" }],
+  line: { name: "结余", values: [40000, 15000, -20000] },
+  format: (v) => `¥${v.toLocaleString()}`,
+  onSelect: (i) => { /* i 为 null 表示取消 */ },
+  actions: (i) => { const a = document.createElement("a"); a.className = "link"; a.href = `/review?p=${i}`; a.textContent = "看这个周期"; return a; }
+});
+chart.update({ series });   // 数据变了：重绘（不触发 onSelect）
+chart.select(2);            // 程序选中（不触发 onSelect）
+chart.destroy();
+```
+
+- `mountColumnChart(el, options) → { selected, actionsSlot, update(partial), select(i), destroy() }`。选项：`categories`、`series: [{ name, values, tone? }]`、`stacked?`（堆叠，缺省分组并排）、
+  `line?: { name, values, tone? }`（叠一条折线，null 处断开）、`format(v)`（读数与读屏）、`formatAxis(v)`（纵轴，缺省紧凑写法「8.6万」）、`selected?`、`onSelect?(i)`、
+  `actions?(i)`（读数卡操作槽，返回 Node / Node[] / 字符串）、`height`（缺省 200）、`label`（读屏名）、`hint`（未选中时读数卡里的提示，`""` = 未选中不显示读数卡）、`locale`、`labels`。
+- **渲染**：响应式 SVG，viewBox 按容器宽重算（ResizeObserver 跟进），1 单位 = 1px，文字不缩放。系列色按 `--chart-1…6` 依次取，`tone: "inc" | "exp" | "idle"` 映射到 `--inc` / `--exp` / `--text-dim`，
+  折线缺省 accent；网格线 `--line-soft`，轴文字 `--fs-xs` `--text-dim`；数据有正有负时画零线。刻度取 1 / 2 / 2.5 / 5 × 10ⁿ 并包含 0（`niceScale` 也导出）。横轴文字挤不下时隔几列标一个（最后一列总是标）。
+- **交互**：点按 / 点击某一列只选中它，不跳转；选中列底衬 `--selected-bg`，下方 `.chart-readout` 读数卡显示列名 + 各系列数值（+ 堆叠时合计、+ 折线值）+ 应用给的操作（`.chart-readout-actions`，只在选中列的读数上出现）。
+  精确指针（`hover: hover`）悬停预览读数。每列整格（含横轴文字带）都是点按区，宽度不小于 `--h-touch`；放不下时图表横向滚动（纵轴固定在左），首次渲染滚到选中列或最右。
+- **键盘与读屏**：图表本身可聚焦（`tabindex="0"`），← → 切换列、Home / End 首尾、Esc 取消选中（没有选中时 Esc 不拦，弹层照常关闭；焦点在读数卡的操作上时按键归操作自己）。
+  `role="group"` + `aria-label`（`label` 选项 → 容器原有的 `aria-label` → 「柱状图」），每列一个 `role="img"` + `aria-label`
+  （「11 月：支出 ¥X，收入 ¥Y」），选中变化经 `aria-live="polite"` 播报。
+- **动效**：入场柱子从零线长到位（`--dur-enter`、`--ease-out`），重绘不再播；reduced-motion 下直接到位。暗色 / 浅色、配色切换只靠 token，即时生效。
+- 挂载 / 卸载：`destroy()` 恢复容器原有内容与属性，可以再挂；同一容器重复 `mountColumnChart` 时先自动卸掉旧的。挂在隐藏的弹层里也行，第一次有实际宽度时再滚到选中列或最右。
+- 读数卡操作用框架渲染时不给 `actions`，改往 `handle.actionsSlot`（`.chart-readout-actions` 元素）里渲染（如 React `createPortal`），它只在选中列的读数上显示。
+- 公开类：`.chart`（容器，挂载时加）、`.chart-readout`、`.chart-readout-actions`；其余 `.chart-*` 是内部结构，别借用、别覆写。
+- 迁移：各页手写的 SVG 柱状图（配色写死、点一下直接跳转）→ `mountColumnChart`，跳转放进 `actions`。
+
+### 图标
+
+补了 23 枚记账 / 导航图标（§16.2）：`list` `receipt` `wallet` `inbox` `chart-column` `chart-line` `heart` `calendar-check` `archive` `archive-restore` `banknote` `split` `undo-2` `hand-coins` `tag` `list-checks`
+`credit-card` `landmark` `key-round` `smartphone` `unlink` `history` `file-up`。导航里的 emoji（🏠🧾💳📊⚙️ 等）→ 对应图标。
+
+### 可见变化
+
+- 已在 `.menu-item` 上写了 `aria-current` 的，会出现着色族底与 accent 字（`.period-nav` 下拉的当前项保持原样）。
+- `.menu-item` 里的 `.icon` 从 1em（14px）定为 16px、`--text-dim`。
+- 其余全是新类；没有 `.app-sidebar` 的页面 `--sidebar-space` 不生效，`.app-frame`、toast、`.action-bar` 位置不变。
 
 ## 17. 出处与许可
 

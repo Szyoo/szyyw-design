@@ -5544,3 +5544,409 @@ details.period-current > .menu {
 .list-row:is(.ok, .warn, .err, .info, .idle):is(a, button, [role="option"], [tabindex]):active:not(:disabled, [aria-disabled="true"]) {
   box-shadow: inset 3px 0 0 var(--row-tone), inset 0 0 0 100vmax var(--hover-tint);
 }
+
+/* ============================================================
+   v0.35.0：侧栏导航 .app-sidebar · .tabbar-only · 主数字块 .stat.hero · 可删的筛选胶囊 .chip.removable ·
+   弹层内二级页 .sheet-back / .sheet-page · 菜单项图标与静态菜单列表 .menu-list · 柱状图 .chart（DESIGN.md §16.8）
+   全部是新类或既有类的修饰类，既有类的表现不变（例外：.menu-item[aria-current] 改用着色族、.menu-item 里的图标定为 16px）。
+   侧栏显示时在 :root 写 --sidebar-space；.app-frame 左内距、toast、fixed 的 .action-bar 只在页面里有 .app-sidebar 时才让开它。
+   手测 demo/components-v035.html
+   ============================================================ */
+
+/* ---------- 侧栏导航 .app-sidebar（.app-tabbar 的桌面对应件）----------
+   <nav class="app-sidebar" aria-label="主导航">
+     <div class="app-brand"><span class="app-title">记账</span></div>
+     <a class="app-side-item" href="/" aria-current="page"><i data-icon="house"></i><span class="app-side-label-text">首页</span></a>
+     <a class="app-side-item" href="/todo"><i data-icon="inbox"></i><span class="app-side-label-text">待办</span><span class="badge">3</span></a>
+     <div class="app-side-label">更多</div>
+     <a class="app-side-item" href="/review">…</a>
+     <div class="app-side-foot"><a class="app-side-item" href="/settings">…</a></div>
+   </nav>
+   显示与 .app-tabbar 互补：页面里的 .app-tabbar 正显示时（≤767px，或 standalone + pointer: coarse）侧栏隐藏，其余 ≥768px 显示；
+   页面里没有 .app-tabbar 时 ≥768px 显示。不要求 JS。层级 30（§3「侧栏 / 顶栏」）。
+   显示时 :root 写 --sidebar-space（= 侧栏实宽，含左侧安全区），.app-frame 左内距、toast、fixed 的 .action-bar 据此让开。
+   当前项 aria-current="page"，由路由写。 */
+.app-sidebar {
+  position: fixed;
+  z-index: 30;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  width: calc(var(--sidebar-w) + env(safe-area-inset-left, 0px));
+  padding:
+    calc(var(--sp-5) + env(safe-area-inset-top, 0px))
+    var(--sp-3)
+    calc(var(--sp-5) + var(--safe-bottom))
+    calc(var(--sp-3) + env(safe-area-inset-left, 0px));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  border-right: 1px solid var(--glass-border);
+  background: var(--sheet-bg);
+  -webkit-backdrop-filter: blur(var(--blur-md));
+  backdrop-filter: blur(var(--blur-md));
+  box-shadow: var(--glass-inset);
+}
+.app-sidebar::-webkit-scrollbar { display: none; }
+.app-sidebar > .app-brand { flex: none; margin-bottom: var(--sp-4); padding-inline: var(--sp-3); }
+/* 缺省标题字样 clamp(28–44) 放不进 224 宽 */
+.app-sidebar .app-title { font-size: var(--fs-xl); line-height: var(--lh-tight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app-side-item {
+  appearance: none;
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  min-height: var(--h-md);
+  margin: 0;
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: var(--fs-base);
+  font-weight: 500;
+  line-height: var(--lh-tight);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease), box-shadow var(--dur-base) var(--ease), transform var(--dur-fast) var(--ease);
+}
+.app-side-item > :is(.icon, svg) { flex: none; width: 18px; height: 18px; }
+.app-side-label-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* 徽标靠右、行内（不贴角） */
+.app-side-item > :is(.badge, .badge-dot) { position: static; flex: none; margin-inline-start: auto; box-shadow: none; }
+.app-side-item > .badge.neutral { box-shadow: inset 0 0 0 1px var(--glass-border); }
+@media (hover: hover) {
+  .app-side-item:hover:not([aria-current="page"], :disabled, [aria-disabled="true"]) { color: var(--text); background: var(--hover-tint); }
+}
+.app-side-item:active:not(:disabled, [aria-disabled="true"]) { transform: scale(0.97); }
+.app-side-item:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+.app-side-item[aria-current="page"] {
+  color: var(--text);
+  font-weight: 600;
+  background: var(--selected-bg);
+  box-shadow: inset 0 0 0 1px var(--selected-border);
+}
+.app-side-item[aria-current="page"] > :is(.icon, svg) { color: var(--accent); }
+.app-side-item:is(:disabled, [aria-disabled="true"]) { opacity: 0.45; cursor: not-allowed; }
+.app-side-label {
+  flex: none;
+  margin: 0;
+  padding: var(--sp-4) var(--sp-3) var(--sp-1);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: var(--lh-tight);
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+}
+.app-side-foot {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: auto;
+  padding-top: var(--sp-4);
+}
+
+@media (min-width: 768px) {
+  .app-sidebar { display: flex; }
+  :root:has(.app-sidebar:not([hidden])) { --sidebar-space: calc(var(--sidebar-w) + env(safe-area-inset-left, 0px)); }
+}
+/* 与 .app-tabbar 同一组条件：标签栏正显示时侧栏让给它（键盘弹起时标签栏收起，侧栏也不出来，免得跳版） */
+@media (max-width: 767px), (display-mode: standalone) and (pointer: coarse) {
+  :root:has(.app-tabbar:not([hidden])) .app-sidebar { display: none; }
+  :root:has(.app-tabbar:not([hidden])) { --sidebar-space: 0px; }
+}
+/* 让位：只在页面里有 .app-sidebar 时生效；--sidebar-space 为 0（侧栏未显示）时与原来一致。
+   :where 包住页面条件，特异性与被让位的类本身相同，应用自己对 .app-main / .toast-region 等的覆写照样能盖 */
+:where(:root:has(.app-sidebar:not([hidden]))) .app-frame { padding-inline-start: var(--sidebar-space, 0px); }
+/* 左侧安全区已由侧栏吃掉：.app-main 的左内距不再叠加它（侧栏未显示时 max() 取回原值） */
+:where(:root:has(.app-sidebar:not([hidden]))) .app-main {
+  padding-left: max(var(--page-pad-x), calc(env(safe-area-inset-left, 0px) + var(--sp-2) - var(--sidebar-space, 0px)));
+}
+:where(:root:has(.app-sidebar:not([hidden]))) .toast-region {
+  left: calc(50% + var(--sidebar-space, 0px) / 2);
+  max-width: calc(100vw - var(--sidebar-space, 0px) - 32px);
+}
+/* 只在 ≥768px 改操作条：窄屏照旧走 ≤640px 的「左右各 8」宽度，不被这里的 16 盖掉 */
+@media (min-width: 768px) {
+  :where(:root:has(.app-sidebar:not([hidden]))) .action-bar:not(.sticky) {
+    left: var(--sidebar-space, 0px);
+    width: min(var(--action-bar-w, 720px), calc(100% - var(--sidebar-space, 0px) - var(--sp-4) * 2));
+  }
+}
+@media (pointer: coarse) {
+  .app-side-item { min-height: var(--h-touch); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-side-item { transition: none; }
+  .app-side-item:active:not(:disabled, [aria-disabled="true"]) { transform: none; }
+}
+
+/* ---------- 只在有底部标签栏时显示 .tabbar-only（与 .tabbar-hide 互补）----------
+   页面里有 .app-tabbar 且它正显示时（同 .app-tabbar 的媒体条件），元素保持原有的 display，不覆盖；其余情况 display: none。
+   html.kb-open（键盘弹起）时不跟着隐藏，免得版面跳动。工具位按钮可用 createCornerButton({ className: "tabbar-only" })，
+   按钮出现 / 消失时 corner.js 的 ResizeObserver 重量工具位宽度（--corner-rail-w）。
+   嵌套 @media 写出 .app-tabbar 媒体条件的补集：not (≤767px) 且 not (standalone 且 coarse) */
+:root:not(:has(.app-tabbar:not([hidden]))) .tabbar-only { display: none; }
+@media not all and (max-width: 767px) {
+  @media not all and (display-mode: standalone) and (pointer: coarse) {
+    :root .tabbar-only { display: none; }
+  }
+}
+
+/* ---------- 主数字块 .stat.hero（在 .stat 上）----------
+   <div class="glass stat hero">
+     <div class="stat-label">还能花</div>
+     <div class="stat-value">¥48,000</div>
+     <div class="stat-foot"><span class="stat-sub">平均每天 ¥8,000</span></div>
+     <details class="disclosure flush"><summary>怎么算的</summary><div class="disclosure-body">…</div></details>
+   </div>
+   一页最重要的那个数：手机约 32、≥900px 约 39；语义 .ok/.warn/.err/.info 沿用 .stat（超支整块变红）。.stat-grid 里占满整行 */
+.stat.hero .stat-value {
+  font-size: calc(var(--fs-2xl) * 1.25);
+  font-weight: 600;
+  line-height: var(--lh-tight);
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.stat.hero .stat-label { font-size: var(--fs-md); }
+.stat.hero .stat-unit { font-size: var(--fs-body); }
+.stat.hero :is(.stat-foot, .stat-sub, .stat-trend) { font-size: var(--fs-md); }
+.stat.hero .stat-value + :is(.stat-foot, .stat-sub) { margin-top: var(--sp-2); }
+.stat.hero > .disclosure.flush { margin-top: var(--sp-2); }
+.stat-grid > .stat.hero { grid-column: 1 / -1; }
+@media (min-width: 900px) {
+  .stat.hero .stat-value { font-size: calc(var(--fs-2xl) * 1.5); }
+}
+
+/* ---------- 可删的筛选胶囊 .chip.removable ----------
+   <button type="button" class="chip removable" aria-label="移除筛选：三菱">三菱</button>（也可以是 a）
+   整颗胶囊就是「移除」按钮，里面不再套按钮。缺省着色族（已生效的条件），行尾 14px 的 x；aria-label 由应用写明移除哪一项 */
+.chip.removable {
+  position: relative;
+  gap: var(--sp-1);
+  padding-right: var(--sp-2);
+  border-color: var(--selected-border);
+  background: var(--selected-bg);
+  color: var(--accent);
+  text-decoration: none;
+}
+.chip.removable::after {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background-color: currentColor;
+  /* --mask-x 只在 components.css 里定义；本条会被摘进 corner.css，那里用回退值（同一枚 Lucide x） */
+  -webkit-mask: var(--mask-x, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18'/%3E%3Cpath d='m6 6 12 12'/%3E%3C/svg%3E")) center / contain no-repeat;
+  mask: var(--mask-x, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18'/%3E%3Cpath d='m6 6 12 12'/%3E%3C/svg%3E")) center / contain no-repeat;
+  opacity: 0.7;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+.chip.removable:hover:not(:disabled) { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 70%, transparent); }
+.chip.removable:hover:not(:disabled)::after { opacity: 1; }
+@media (pointer: coarse) {
+  /* 点按区上下扩到 --h-touch，外观不变 */
+  .chip.removable::before { content: ""; position: absolute; inset: calc((var(--h-md) - var(--h-touch)) / 2) 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chip.removable::after { transition: none; }
+}
+
+/* ---------- 弹层内二级页：返回键 .sheet-back + 子页 .sheet-page ----------
+   <div class="sheet-head"><button type="button" class="sheet-back" aria-label="返回"></button><h2 class="sheet-title">分成几份</h2><button class="close-x" aria-label="关闭"></button></div>
+   <div class="sheet-body sheet-page" data-enter="forward">…</div>
+   返回键留空（标签之间不留空白）自动画 chevron-left；写了文字变成 chevron + 文字；放 ./icons 图标则只显示该图标。.drawer-head 里同样适用。
+   子页切换由应用管理：切换时写 data-enter="forward" | "back"（React 换 key 即重新触发），±16px 位移 + 淡入，终帧不残留 transform */
+.sheet-back {
+  appearance: none;
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: 0 0 0 calc(var(--sp-2) * -1);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: var(--fs-base);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+.sheet-back:not(:has(> :is(.icon, svg)))::before {
+  content: "";
+  flex: none;
+  width: 18px;
+  height: 18px;
+  background-color: currentColor;
+  -webkit-mask: var(--mask-chevron-left) center / contain no-repeat;
+  mask: var(--mask-chevron-left) center / contain no-repeat;
+}
+.sheet-back:not(:empty) {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  width: auto;
+  justify-content: center;
+  min-width: 32px;
+  padding: 0 var(--sp-2) 0 var(--sp-1);
+}
+.sheet-back > :is(.icon, svg) { flex: none; width: 18px; height: 18px; }
+.sheet-back:hover:not(:disabled) { color: var(--text); background: var(--hover-tint); }
+.sheet-back:active:not(:disabled) { transform: scale(0.97); }
+.sheet-back:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.sheet-back:disabled { opacity: 0.45; cursor: not-allowed; }
+@media (pointer: coarse) {
+  .sheet-back::after { content: ""; position: absolute; inset: calc((32px - var(--h-touch)) / 2); }
+}
+/* 有返回键时标题吃掉剩余宽度、单行省略；chevron 右侧本身有留白，标题往回收一点 */
+:is(.sheet-head, .drawer-head):has(> .sheet-back) > :is(.sheet-title, h1, h2, h3) {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+:is(.sheet-head, .drawer-head) > .sheet-back:empty:not([hidden]) + :is(.sheet-title, h1, h2, h3) { margin-inline-start: calc(var(--sp-1) * -1); }
+
+/* 子页容器：可以就是 .sheet-body，也可以是包住头 / 体 / 脚的一层（这时继续纵向排版，体照常内部滚动） */
+:is(.sheet, .drawer) > .sheet-page:not(.sheet-body, .drawer-body) {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* 位移期间不露出弹层右 / 左缘外 */
+.sheet:has(.sheet-page[data-enter]) { overflow-x: clip; }
+.sheet-page[data-enter="forward"] { animation: sheet-page-forward var(--dur-base) var(--ease-out) backwards; }
+.sheet-page[data-enter="back"] { animation: sheet-page-back var(--dur-base) var(--ease-out) backwards; }
+@keyframes sheet-page-forward { from { opacity: 0; transform: translateX(16px); } }
+@keyframes sheet-page-back { from { opacity: 0; transform: translateX(-16px); } }
+@media (prefers-reduced-motion: reduce) {
+  .sheet-back { transition: none; }
+  .sheet-back:active:not(:disabled) { transform: none; }
+  .sheet-page[data-enter] { animation: none; }
+}
+
+/* ---------- 菜单项图标 .menu-item > .icon 与静态菜单列表 .menu-list ----------
+   .menu-item 里的图标定为 16px、--text-dim；.danger / .armed 跟随文字色；当前项 [aria-current] 用着色族。
+   .menu-list：不带定位的菜单列表（纵向、项间 2px、内距 4、最小宽 160），放进 .corner-panel 时内距 8（同心圆角 16 = 8 + 8），
+   也可放在 .drawer-body / .sheet-body 里。里面照常放 .menu-item 与 .menu-sep */
+.menu-item > .icon { width: 16px; height: 16px; color: var(--text-dim); }
+.menu-item:is(.danger, .armed) > .icon { color: currentColor; }
+.menu-item[aria-current]:not([aria-current="false"]) { color: var(--accent); background: var(--selected-bg); }
+.menu-item[aria-current]:not([aria-current="false"]) > .icon { color: currentColor; }
+.menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 160px;
+  margin: 0;
+  padding: var(--sp-1);
+  list-style: none;
+}
+.corner-panel > .menu-list,
+.corner-panel.menu-list { padding: var(--sp-2); }
+
+/* ---------- 柱状图 .chart（./chart 的 mountColumnChart 生成）----------
+   公开类只有 .chart、.chart-readout、.chart-readout-actions；其余 .chart-* 是内部结构，别借用、别覆写。
+   颜色全走 token（--chart-1…6、--inc / --exp / --text-dim），换明暗与配色即时生效 */
+.chart {
+  position: relative;
+  display: block;
+  min-width: 0;
+  border-radius: var(--r-sm);
+  -webkit-tap-highlight-color: transparent;
+}
+.chart:focus { outline: none; }
+.chart:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.chart-frame { display: flex; align-items: flex-start; }
+.chart-axis { flex: none; display: block; overflow: visible; }
+.chart-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.chart-scroll::-webkit-scrollbar { display: none; }
+.chart-plot { display: block; overflow: visible; }
+.chart text {
+  font-family: inherit;
+  font-size: var(--fs-xs);
+  fill: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+.chart-grid { stroke: var(--line-soft); stroke-width: 1; shape-rendering: crispEdges; }
+.chart-zero { stroke: color-mix(in srgb, var(--text-dim) 60%, transparent); stroke-width: 1; shape-rendering: crispEdges; }
+.chart-band { fill: transparent; transition: fill var(--dur-fast) var(--ease); }
+.chart-col.is-hover .chart-band { fill: var(--hover-tint); }
+.chart-col.is-selected .chart-band { fill: var(--selected-bg); stroke: var(--selected-border); stroke-width: 1; }
+.chart-col.is-selected .chart-x { fill: var(--text); font-weight: 600; }
+.chart-bar { fill: var(--c, var(--chart-1)); }
+.chart-line { fill: none; stroke: var(--c, var(--accent)); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart-dot { fill: var(--c, var(--accent)); }
+.chart-hit { fill: transparent; cursor: pointer; }
+.chart-hit:focus { outline: none; }
+.chart-bars.is-entering { transform-box: view-box; animation: chart-grow var(--dur-enter) var(--ease-out) backwards; }
+@keyframes chart-grow { from { transform: scaleY(0); } }
+.chart-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+/* 读数卡：.inner 风格，列名 + 各系列数值 + 合计 + 应用给的操作 */
+.chart-readout {
+  margin-top: var(--sp-3);
+  padding: var(--sp-3);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-md);
+  background: var(--inner-bg);
+  font-size: var(--fs-md);
+  line-height: var(--lh-snug);
+}
+.chart-readout[data-empty] { color: var(--text-dim); }
+.chart-readout-title { margin: 0 0 var(--sp-1); font-weight: 600; color: var(--text); }
+.chart-readout-rows { display: flex; flex-direction: column; gap: var(--sp-1); }
+.chart-readout-row { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+.chart-readout-swatch { flex: none; width: var(--dot); height: var(--dot); border-radius: 2px; background: var(--c, var(--chart-1)); }
+.chart-readout-swatch.is-line { height: 2px; border-radius: 1px; }
+.chart-readout-name { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text-dim); }
+.chart-readout-value { flex: none; font-variant-numeric: tabular-nums; font-weight: 500; color: var(--text); }
+.chart-readout-row.is-total { margin-top: 2px; padding-top: var(--sp-1); border-top: 1px solid var(--line-soft); }
+.chart-readout-row.is-total :is(.chart-readout-name, .chart-readout-value) { color: var(--text); font-weight: 600; }
+.chart-readout-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin-top: var(--sp-2); }
+.chart-readout-actions:empty { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .chart-bars.is-entering { animation: none; }
+  .chart-band { transition: none; }
+}

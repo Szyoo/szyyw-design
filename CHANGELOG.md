@@ -1,5 +1,39 @@
 # Changelog
 
+## v0.35.0 — 2026-12-14
+
+**侧栏 · 主数字 · 筛选胶囊 · 弹层二级页 · 菜单图标 · 柱状图**（DESIGN.md §16.8，手测页 `demo/components-v035.html`）：记账类应用重做导航与首页时缺的几件，其他应用同样用得上。除新模块 `./chart` 外都是 CSS；纯新增，例外见「可见变化」。
+
+**新增**
+- 侧栏导航 `.app-sidebar`（`.app-brand` + `.app-side-item` + 可选 `.app-side-label` 组标题 + `.app-side-foot` 沉底；项内图标 18px + `.app-side-label-text` + 可选 `.badge`，当前项 `aria-current="page"`）：
+  `.app-tabbar` 的桌面对应件，显示与它互补——标签栏正显示时（≤767px，或触屏主屏 App）侧栏隐藏，其余 ≥768px 显示，中间没有空档；不要求 JS。fixed 贴左、宽 `--sidebar-w` + 左侧安全区、层级 30。
+- CSS 变量 `--sidebar-space`（包写，可读）：侧栏显示时为侧栏实宽。页面里有 `.app-sidebar` 时 `.app-frame` 左内距、toast、fixed 的 `.action-bar` 自动让开（后两者在内容区里居中），`.app-main` 的左内距不再叠加左侧安全区。
+- `.tabbar-only`：与 `.tabbar-hide` 互补，只在有底部标签栏且它正显示时出现（保持元素原有的 display）。可放在 `createCornerButton({ className: "tabbar-only" })` 的工具位按钮上，手机上的全局「⋯」菜单就不会在桌面侧栏旁重复出现。
+- 主数字块 `.stat.hero`：数字手机约 32px、≥900px 约 39px，标签 / 脚注 13px；语义 `.ok/.warn/.err/.info` 沿用 `.stat`（超支整块变红）；`.stat-grid` 里占满整行。
+- 可删的筛选胶囊 `.chip.removable`：整颗就是「移除」按钮，着色族 + 行尾 x；触屏点按区扩到 40。
+- 弹层内二级页：返回键 `.sheet-back`（32 方块，留空画 chevron-left，写文字变成 chevron + 文字，`.sheet-head` / `.drawer-head` 通用；有它时标题吃掉剩余宽度、单行省略）；
+  子页容器 `.sheet-page` + `data-enter="forward" | "back"`（±16px 位移 + 淡入，终帧不残留 transform，reduced-motion 下无动画）。子页状态由应用管理，DESIGN.md §8 记了 Esc / 焦点 / 页脚三条约定。
+- 菜单：`.menu-item > .icon` 定为 16px、`--text-dim`（`.danger` / `.armed` 跟随文字色）；`.menu-item[aria-current]` 用着色族；静态菜单列表 `.menu-list`（不带定位，放进 `.corner-panel` 时内距 8，也可放在抽屉、弹层、卡内）。
+- 新模块 `./chart`：`mountColumnChart(el, { categories, series, stacked, line, format, formatAxis, selected, onSelect, actions, height, label, hint, locale, labels })` → `{ selected, actionsSlot, update, select, destroy }`，另导出 `niceScale`。
+  分组 / 堆叠柱 + 可选折线，配色走 `--chart-1…6` 与 `--inc` / `--exp`；点一列只选中、下方读数卡显示数值与应用给的操作（如「看这个周期」），不会点一下就跳走；
+  精确指针悬停预览；每列点按区不窄于 `--h-touch`，放不下时横向滚动；键盘 ← → / Home / End / Esc，读屏每列一句、选中变化 `aria-live` 播报；入场柱子从零线长出。公开类 `.chart` `.chart-readout` `.chart-readout-actions`。
+- 图标 23 枚（共 113 枚）：`list` `receipt` `wallet` `inbox` `chart-column` `chart-line` `heart` `calendar-check` `archive` `archive-restore` `banknote` `split` `undo-2` `hand-coins` `tag` `list-checks`
+  `credit-card` `landmark` `key-round` `smartphone` `unlink` `history` `file-up`；旧名 `bar-chart-3` / `line-chart` 也认。
+
+**应用侧怎么迁**
+- 自写的桌面侧栏（`.sidebar` / `.side-item` 一类，常见断点 ≥900px，768–899px 之间没有导航）→ `.app-sidebar`，同一页放 `.app-tabbar`；主体的 `margin-left: var(--sidebar-w)` 删掉。
+- 手机顶栏里「只在手机上出现」的全局菜单按钮 → 工具位按钮加 `.tabbar-only`，弹层用 `.corner-panel.menu-list`。
+- `.stat-value.stat-hero` → `.stat.hero`；`.stat-value.stat-sm` → `.stat.compact`。
+- 胶囊里再套一个 × 按钮的已选条件 → `.chip.removable`。
+- 弹层里「⋯ → 另开一个弹层」→ 同一弹层里的子页 + `.sheet-back`。
+- 手写的 SVG 柱状图 → `mountColumnChart`，跳转放进 `actions`。
+- 导航里的 emoji → 新图标。
+
+**可见变化**
+- 已在 `.menu-item` 上写了 `aria-current` 的，会出现着色族底与 accent 字（`.period-nav` 下拉的当前项不变）。
+- `.menu-item` 里的 `.icon` 从 1em（14px）变为 16px、`--text-dim`。
+- 其余没有可见变化：没有 `.app-sidebar` 的页面 `--sidebar-space` 不生效，`.app-frame`、toast、`.action-bar` 位置不变。
+
 ## v0.34.1 — 2026-12-14
 
 **新增**

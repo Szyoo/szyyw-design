@@ -1008,6 +1008,37 @@ a.corner-tool { text-decoration: none; }
   box-shadow: inset 0 0 0 1px var(--pill-tone, var(--selected-border));
 }
 
+:where(.corner-tools, .corner-panel) .chip.removable {
+  position: relative;
+  gap: var(--sp-1);
+  padding-right: var(--sp-2);
+  border-color: var(--selected-border);
+  background: var(--selected-bg);
+  color: var(--accent);
+  text-decoration: none;
+}
+
+:where(.corner-tools, .corner-panel) .chip.removable::after {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background-color: currentColor;
+  /* --mask-x 只在 components.css 里定义；本条会被摘进 corner.css，那里用回退值（同一枚 Lucide x） */
+  -webkit-mask: var(--mask-x, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18'/%3E%3Cpath d='m6 6 12 12'/%3E%3C/svg%3E")) center / contain no-repeat;
+  mask: var(--mask-x, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18'/%3E%3Cpath d='m6 6 12 12'/%3E%3C/svg%3E")) center / contain no-repeat;
+  opacity: 0.7;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+
+:where(.corner-tools, .corner-panel) .chip.removable:hover:not(:disabled) {
+ color: var(--accent); border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+}
+
+:where(.corner-tools, .corner-panel) .chip.removable:hover:not(:disabled)::after {
+ opacity: 1;
+}
+
 /* ---------- 用到的动效 ---------- */
 
 @keyframes rise {

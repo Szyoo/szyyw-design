@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="v0.35 手测">
+<title>v0.35.0 侧栏 · 主数字 · 筛选胶囊 · 二级页 · 菜单图标 · 柱状图 · 手测</title>
+<!--
+  v0.35.0 的手测页（不进 package files），对应 DESIGN.md §16.8。
+  仓库根目录 `python3 -m http.server 8080`，打开 http://localhost:8080/demo/components-v035.html
+    ?scheme=light|dark|auto   明暗（缺省 dark）
+    ?bar=1                    显示底部操作条（看它与 toast 在侧栏旁的内容区里居中、在标签栏上方）
+    ?tab=<id>                 侧栏 / 底部标签栏的当前项
+    ?frame=1                  预览框用的精简模式（不再嵌套预览框）
+  宽度：≥768px 显示左侧 .app-sidebar；<768px 显示底部 .app-tabbar，右上角多一枚「⋯」（.tabbar-only）。
+  页内有 375 / 820 宽预览框；触屏主屏模式（standalone）下宽屏也是标签栏。
+  看点：侧栏与标签栏在 767 / 768 两侧互补（中间没有空档）；侧栏显示时 toast、操作条在内容区居中；
+  主数字块手机 / 桌面字号、超支变红；可删胶囊点一下移除、键盘可达；弹层子页前进 / 返回过渡、Esc 先回上一页；
+  菜单项图标与当前项；柱状图点按选中、悬停预览、← → / Home / End / Esc、窄屏横滚、明暗切换即时换色。
+-->
+<script>
+  (function () {
+    var s = new URLSearchParams(location.search).get("scheme");
+    document.documentElement.setAttribute("data-scheme", s === "light" || s === "auto" ? s : "dark");
+  })();
+</script>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../components.css">
+<style>
+  .demo { padding-top: var(--sp-5); padding-bottom: var(--sp-6); }
+  .demo > section { margin-bottom: var(--sp-4); }
+  .demo h2.panel-title { margin-bottom: var(--sp-1); }
+  .note { margin: 0 0 var(--sp-3); font-size: var(--fs-sm); color: var(--text-dim); }
+  .demo h3.section-name { margin-top: var(--sp-5); }
+  .demo h3.section-name:first-of-type { margin-top: var(--sp-4); }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--sp-4); align-items: start; }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
+  .out { font-size: var(--fs-sm); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .previews { display: flex; flex-wrap: wrap; gap: var(--sp-4); }
+  .preview { display: block; max-width: 100%; height: 640px; border: 1px solid var(--glass-border); border-radius: var(--r-lg); background: var(--bg); }
+  .preview.phone { width: 375px; }
+  .preview.tablet { width: 820px; }
+  .icon-list { display: grid; gap: var(--sp-2); grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
+  .icon-list > div { display: grid; justify-items: center; gap: 6px; padding: var(--sp-3) 6px; font-size: var(--fs-xs); color: var(--text-dim); }
+  .icon-list .icon { width: 22px; height: 22px; color: var(--text); }
+  html.is-frame .only-full { display: none; }
+  @media (max-width: 767px) { .previews { display: none; } }
+</style>
+</head>
+<body>
+<div class="bg-layer" aria-hidden="true"></div>
+<div class="app-frame">
+
+  <!-- 侧栏：≥768px 显示；页面里的 .app-tabbar 正显示时让给它 -->
+  <nav class="app-sidebar" aria-label="主导航" data-nav>
+    <div class="app-brand"><span class="app-title">记账</span><span class="app-sub">v0.35.0</span></div>
+    <a class="app-side-item" data-tab="home"><i data-icon="house"></i><span class="app-side-label-text">首页</span></a>
+    <a class="app-side-item" data-tab="tx"><i data-icon="list"></i><span class="app-side-label-text">流水</span></a>
+    <a class="app-side-item" data-tab="bills"><i data-icon="receipt"></i><span class="app-side-label-text">账单</span></a>
+    <a class="app-side-item" data-tab="accounts"><i data-icon="wallet"></i><span class="app-side-label-text">账户</span></a>
+    <a class="app-side-item" data-tab="todo"><i data-icon="inbox"></i><span class="app-side-label-text">待办</span><span class="badge">3</span></a>
+    <div class="app-side-label">更多</div>
+    <a class="app-side-item" data-tab="review"><i data-icon="chart-column"></i><span class="app-side-label-text">回顾</span></a>
+    <a class="app-side-item" data-tab="wedding"><i data-icon="heart"></i><span class="app-side-label-text">专题账本</span></a>
+    <a class="app-side-item" role="link" aria-disabled="true"><i data-icon="archive"></i><span class="app-side-label-text">归档（停用示例）</span></a>
+    <div class="app-side-foot">
+      <a class="app-side-item" data-tab="trash"><i data-icon="trash-2"></i><span class="app-side-label-text">回收站</span><span class="badge neutral">12</span></a>
+      <a class="app-side-item" data-tab="settings"><i data-icon="settings"></i><span class="app-side-label-text">设置</span></a>
+    </div>
+  </nav>
+
+  <main class="app-main demo">
+    <h1 class="page-title u-mb-4">v0.35.0 手测</h1>
+
+    <!-- ========== 侧栏 · 标签栏 · .tabbar-only ========== -->
+    <section class="glass panel">
+      <h2 class="panel-title">侧栏 <code>.app-sidebar</code> · <code>.tabbar-only</code></h2>
+      <p class="note">侧栏与底部 <code>.app-tabbar</code> 互补：标签栏显示时（≤767px，或触屏主屏模式）侧栏隐藏，其余 ≥768px 显示。
+        侧栏显示时 <code>--sidebar-space</code> = 侧栏宽，<code>.app-frame</code> 左内距、toast、<code>.action-bar</code> 让开它。
+        窄屏时右上角多一枚「⋯」（<code>createCornerButton({ className: "tabbar-only" })</code>），点开 <code>.corner-panel.menu-list</code>。</p>
+      <div class="flow u-mb-3">
+        <button class="btn-ghost btn-small" type="button" id="toast-btn"><i data-icon="bell"></i>弹一条 toast</button>
+        <a class="btn-ghost btn-small only-full" id="bar-link" href="?bar=1">显示底部操作条</a>
+        <span class="out">--sidebar-space：<b id="sidebar-out">—</b> · --tabbar-space：<b id="tabbar-out">—</b></span>
+      </div>
+      <div class="only-full">
+        <h3 class="section-name">375 / 820 宽预览</h3>
+        <div class="previews">
+          <iframe class="preview phone" id="pv1" title="375 宽预览：底部标签栏 + 右上角「⋯」" loading="lazy"></iframe>
+          <iframe class="preview tablet" id="pv2" title="820 宽预览：侧栏 + 底部操作条" loading="lazy"></iframe>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 主数字块 ========== -->
+    <section class="glass panel">
+      <h2 class="panel-title">主数字块 <code>.stat.hero</code></h2>
+      <p class="note">手机约 32px、≥900px 约 39px；配 <code>.glass</code> 时语义色整块淡底（超支用 <code>.err</code>）。<code>.stat-grid</code> 里占满整行，旁边照常放 <code>.stat.compact</code>。</p>
+      <div class="flow u-mb-3"><button class="btn-ghost btn-small" type="button" id="hero-toggle">切换超支</button></div>
+      <div class="stat-grid">
+        <div class="glass stat hero" id="hero">
+          <div class="stat-label">这期还能花</div>
+          <div class="stat-value" id="hero-value">¥48,000</div>
+          <div class="stat-foot"><span class="stat-sub" id="hero-sub">平均每天 ¥8,000 · 还有 6 天</span></div>
+          <details class="disclosure flush">
+            <summary>怎么算的</summary>
+            <div class="disclosure-body">
+              <dl class="kv end compact">
+                <dt>本期收入</dt><dd>¥300,000</dd>
+                <dt>固定支出</dt><dd>−¥180,000</dd>
+                <dt>已花</dt><dd>−¥72,000</dd>
+              </dl>
+            </div>
+          </details>
+        </div>
+        <div class="glass stat compact"><div class="stat-label">收入</div><div class="stat-value">¥300,000</div></div>
+        <div class="glass stat compact"><div class="stat-label">固定支出</div><div class="stat-value">¥180,000</div></div>
+        <div class="glass stat compact">
+          <div class="stat-label">日常支出</div><div class="stat-value">¥72,000</div>
+          <div class="stat-foot"><span class="stat-trend up err">¥4,200</span><span class="stat-sub">比上期多</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 可删的筛选胶囊 ========== -->
+    <section class="glass panel">
+      <h2 class="panel-title">可删的筛选胶囊 <code>.chip.removable</code></h2>
+      <p class="note">已生效的条件：着色族 + 行尾 x，整颗就是「移除」按钮（<code>aria-label</code> 写明移除哪一项）。行尾「清除全部」用 <code>button.link</code>。</p>
+      <div class="filter-bar">
+        <div class="field-wrap search"><input type="search" class="field small" placeholder="搜索流水" aria-label="搜索流水"><button type="button" class="field-clear" aria-label="清除" hidden></button></div>
+        <button type="button" class="chip" id="filter-btn"><i data-icon="filter"></i>筛选<span class="count" id="filter-count">3</span></button>
+        <span class="filter-meta">支出 ¥48,200 · 收入 ¥0</span>
+      </div>
+      <div class="chip-row scroll u-mt-3" id="active-filters">
+        <button type="button" class="chip removable" aria-label="移除筛选：三菱">三菱</button>
+        <button type="button" class="chip removable" aria-label="移除筛选：餐饮">餐饮</button>
+        <a class="chip removable" href="#" aria-label="移除筛选：本期">本期</a>
+        <button type="button" class="link" id="clear-filters">清除全部</button>
+      </div>
+      <div class="flow u-mt-3"><button type="button" class="chip removable" disabled aria-label="移除筛选：停用示例">停用示例</button></div>
+    </section>
+
+    <!-- ========== 弹层内二级页 ========== -->
+    <section class="glass panel">
+      <h2 class="panel-title">弹层内二级页 <code>.sheet-back</code> + <code>.sheet-page</code></h2>
+      <p class="note">「⋯」进入同一弹层里的子页：标题左侧返回键，子页切换写 <code>data-enter="forward" | "back"</code>；Esc / 点遮罩在子页里先回上一页；切换后焦点移到子页标题。</p>
+      <div class="flow">
+        <button class="btn" type="button" id="open-sheet">打开流水详情</button>
+        <button class="btn-ghost" type="button" id="open-drawer">在抽屉里打开</button>
+      </div>
+    </section>
+
+    <!-- ========== 菜单项图标 · 静态菜单列表 ========== -->
+    <section class="glass panel">
+      <h2 class="panel-title">菜单项图标 <code>.menu-item &gt; .icon</code> · 静态菜单列表 <code>.menu-list</code></h2>
+      <p class="note">图标 16px、<code>--text-dim</code>；<code>.danger</code> 跟随文字色；当前项 <code>aria-current</code> 着色族。<code>.menu-list</code> 不带定位，可放在卡片、抽屉、工具位弹层里。</p>
+      <div class="cols">
+        <div>
+          <h3 class="section-name">行内「⋯」（attachMenu）</h3>
+          <div class="list divided">
+            <div class="list-row">
+              <span class="row-main"><span class="row-title">LAWSON 新宿店</span><span class="row-sub">餐饮 · 12/03</span></span>
+              <span class="row-end"><span class="num">¥648</span>
+                <span class="menu-wrap">
+                  <button class="btn-icon" type="button" aria-label="更多操作" id="row-menu-btn"><i data-icon="ellipsis"></i></button>
+                  <div class="menu" hidden id="row-menu">
+                    <button class="menu-item" type="button"><i data-icon="split"></i>分成几份</button>
+                    <button class="menu-item" type="button"><i data-icon="undo-2"></i>这是一笔退款</button>
+                    <button class="menu-item" type="button"><i data-icon="hand-coins"></i>我先垫付之后补回</button>
+                    <button class="menu-item" type="button"><i data-icon="tag"></i>改分类</button>
+                    <div class="menu-sep"></div>
+                    <button class="menu-item" type="button"><i data-icon="archive"></i>归档</button>
+                    <button class="menu-item danger" type="button"><i data-icon="trash-2"></i>删除</button>
+                  </div>
+                </span>
+              </span>
+            </div>
+          </div>
+        </div>
+        <div>
+          <h3 class="section-name">.menu-list（卡内）</h3>
+          <nav class="inner menu-list" aria-label="更多">
+            <a class="menu-item" href="#" aria-current="page"><i data-icon="chart-column"></i>回顾</a>
+            <a class="menu-item" href="#"><i data-icon="heart"></i>专题账本</a>
+            <a class="menu-item" href="#"><i data-icon="settings"></i>设置</a>
+            <div class="menu-sep"></div>
+            <a class="menu-item" href="#"><i data-icon="trash-2"></i>回收站</a>
+          </nav>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 柱状图 ========== -->
+    <section class="glass panel">
+      <h2 class="panel-title">柱状图 <code>./chart</code></h2>
+      <p class="note">点一列先选中、读数卡里看数值，再点「看这个周期」才跳转；精确指针悬停预览；聚焦后 ← → / Home / End / Esc。列宽不小于 <code>--h-touch</code>，放不下时横滚。</p>
+      <h3 class="section-name">分组 + 折线（收入 / 支出 / 结余）</h3>
+      <div id="chart-a"></div>
+      <p class="out u-mt-2">onSelect：<b id="chart-a-out">—</b></p>
+      <h3 class="section-name">堆叠（前 4 个分类）</h3>
+      <div id="chart-b"></div>
+      <h3 class="section-name">有正有负（每期结余，零线）</h3>
+      <div id="chart-c"></div>
+      <div class="flow u-mt-3">
+        <button class="btn-ghost btn-small" type="button" id="chart-shuffle"><i data-icon="refresh-cw"></i>换一组数据</button>
+        <button class="btn-ghost btn-small" type="button" id="chart-select-last">程序选中最后一列</button>
+      </div>
+    </section>
+
+    <!-- ========== 新图标 ========== -->
+    <section class="glass panel">
+      <h2 class="panel-title">新图标（23 枚，记账 / 导航）</h2>
+      <p class="note">全部图标见 <code>demo/icons.html</code>。</p>
+      <div class="icon-list" id="new-icons"></div>
+    </section>
+  </main>
+
+  <!-- 底部操作条（?bar=1）：侧栏显示时在内容区居中 -->
+  <div class="action-bar" role="region" aria-label="已选操作" id="bar" hidden>
+    <div class="action-bar-text">已选 <b>2</b> 笔 · ¥1,296</div>
+    <div class="action-bar-actions"><button class="btn-ghost" type="button" id="bar-clear">取消</button><button class="btn" type="button" id="bar-go">批量改分类</button></div>
+  </div>
+
+  <!-- 底部标签栏：与侧栏主组同样 5 项 -->
+  <nav class="app-tabbar" aria-label="主导航" data-nav>
+    <a class="app-tab" data-tab="home"><i data-icon="house"></i><span class="app-tab-label">首页</span></a>
+    <a class="app-tab" data-tab="tx"><i data-icon="list"></i><span class="app-tab-label">流水</span></a>
+    <a class="app-tab" data-tab="bills"><i data-icon="receipt"></i><span class="app-tab-label">账单</span></a>
+    <a class="app-tab" data-tab="accounts"><i data-icon="wallet"></i><span class="app-tab-label">账户</span></a>
+    <a class="app-tab" data-tab="todo"><i data-icon="inbox"></i><span class="app-tab-label">待办</span><span class="badge">3</span></a>
+  </nav>
+</div>
+
+<!-- 工具位「⋯」弹层（只在有底部标签栏时出现的全局菜单） -->
+<nav class="glass corner-panel menu-list" id="more-panel" aria-label="更多" hidden>
+  <a class="menu-item" data-tab="review"><i data-icon="chart-column"></i>回顾</a>
+  <a class="menu-item" data-tab="wedding"><i data-icon="heart"></i>专题账本</a>
+  <a class="menu-item" data-tab="settings"><i data-icon="settings"></i>设置</a>
+  <div class="menu-sep"></div>
+  <a class="menu-item" data-tab="trash"><i data-icon="trash-2"></i>回收站</a>
+</nav>
+
+<!-- 流水详情弹层：主页 + 子页（同一个 .sheet，子页切换写 data-enter） -->
+<div class="overlay" id="tx-overlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tx-title">
+    <div class="sheet-grabber" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <button type="button" class="sheet-back" aria-label="返回" id="tx-back" hidden></button>
+      <h2 class="sheet-title" id="tx-title" tabindex="-1">流水详情</h2>
+      <span class="menu-wrap" id="tx-more-wrap">
+        <button class="btn-icon" type="button" aria-label="更多操作" id="tx-more"><i data-icon="ellipsis"></i></button>
+        <div class="menu" hidden id="tx-menu">
+          <button class="menu-item" type="button" data-go="split"><i data-icon="split"></i>分成几份</button>
+          <button class="menu-item" type="button" data-go="refund"><i data-icon="undo-2"></i>这是一笔退款</button>
+          <div class="menu-sep"></div>
+          <button class="menu-item danger" type="button" data-go="delete"><i data-icon="trash-2"></i>删除</button>
+        </div>
+      </span>
+      <button type="button" class="close-x" aria-label="关闭" id="tx-close"></button>
+    </div>
+    <div class="sheet-body sheet-page" id="tx-body"></div>
+    <div class="sheet-foot" id="tx-foot"></div>
+  </div>
+</div>
+
+<!-- 同一套子页放进抽屉 -->
+<div class="overlay" id="dr-overlay" hidden></div>
+<aside class="drawer" id="drawer" aria-labelledby="dr-title" hidden>
+  <div class="drawer-head">
+    <button type="button" class="sheet-back" id="dr-back" hidden>返回</button>
+    <h2 id="dr-title" tabindex="-1">账户详情</h2>
+    <button type="button" class="close-x" aria-label="关闭" id="dr-close"></button>
+  </div>
+  <div class="drawer-body sheet-page" id="dr-body"></div>
+  <div class="drawer-foot" id="dr-foot"></div>
+</aside>
+
+<script type="module">
+  import { enhanceIcons, iconSvg, icon } from "../icons.js";
+  import { toast } from "../toast.js";
+  import { createCornerButton, claimCornerPanel } from "../corner.js";
+  import { mountOverlay } from "../overlay.js";
+  import { attachMenu } from "../menu.js";
+  import { mountColumnChart } from "../chart.js";
+
+  const q = new URLSearchParams(location.search);
+  const isFrame = q.get("frame") === "1";
+  if (isFrame) document.documentElement.classList.add("is-frame");
+  const link = (patch) => { const p = new URLSearchParams(location.search); for (const [k, v] of Object.entries(patch)) p.set(k, v); return `?${p}`; };
+
+  // 导航当前项（侧栏、底部标签栏、工具位弹层同一份）
+  const tab = q.get("tab") || "home";
+  for (const a of document.querySelectorAll("[data-tab]")) {
+    a.href = link({ tab: a.dataset.tab });
+    if (a.dataset.tab === tab) a.setAttribute("aria-current", "page");
+  }
+
+  enhanceIcons();
+
+  // ---- 工具位「⋯」：只在底部标签栏显示时出现 ----
+  const panel = document.getElementById("more-panel");
+  let release = null;
+  const closePanel = () => { if (panel.hidden) return; panel.hidden = true; more.el.setAttribute("aria-expanded", "false"); release?.(); release = null; };
+  const more = createCornerButton({
+    icon: iconSvg("ellipsis", { size: 18 }), label: "更多", className: "tabbar-only",
+    onClick: (e) => {
+      e.stopPropagation();
+      if (!panel.hidden) return closePanel();
+      release = claimCornerPanel(closePanel);
+      panel.hidden = false;
+      more.el.setAttribute("aria-expanded", "true");
+    }
+  });
+  more.el.setAttribute("aria-haspopup", "true");
+  more.el.setAttribute("aria-expanded", "false");
+  document.addEventListener("click", (e) => { if (!panel.contains(e.target)) closePanel(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePanel(); });
+
+  // ---- 变量读数 / toast / 操作条 ----
+  const root = document.documentElement;
+  const showVars = () => {
+    const cs = getComputedStyle(root);
+    document.getElementById("sidebar-out").textContent = cs.getPropertyValue("--sidebar-space").trim() || "未设置";
+    document.getElementById("tabbar-out").textContent = cs.getPropertyValue("--tabbar-space").trim() || "未设置";
+  };
+  showVars();
+  addEventListener("resize", showVars);
+  document.getElementById("toast-btn").addEventListener("click", () => toast("已移到回收站", { tone: "ok", action: { label: "撤销", onClick: () => toast("已撤销", { tone: "info" }) } }));
+  const bar = document.getElementById("bar");
+  if (q.get("bar") === "1") bar.hidden = false;
+  document.getElementById("bar-clear").addEventListener("click", () => { bar.hidden = true; });
+  document.getElementById("bar-go").addEventListener("click", () => toast("已改 2 笔", { tone: "ok" }));
+  if (!isFrame) {
+    const base = new URLSearchParams(location.search);
+    base.delete("bar"); base.set("frame", "1");
+    document.getElementById("pv1").src = `?${base}`;
+    base.set("bar", "1");
+    document.getElementById("pv2").src = `?${base}`;
+    document.getElementById("bar-link").href = link({ bar: "1" });
+  }
+
+  // ---- 主数字块：切换超支 ----
+  const hero = document.getElementById("hero");
+  document.getElementById("hero-toggle").addEventListener("click", () => {
+    const over = hero.classList.toggle("err");
+    document.getElementById("hero-value").textContent = over ? "−¥12,800" : "¥48,000";
+    document.getElementById("hero-sub").textContent = over ? "已超支 · 还有 6 天" : "平均每天 ¥8,000 · 还有 6 天";
+  });
+
+  // ---- 可删胶囊 ----
+  const filters = document.getElementById("active-filters");
+  const syncCount = () => {
+    const n = filters.querySelectorAll(".chip.removable").length;
+    document.getElementById("filter-count").textContent = String(n);
+    document.getElementById("clear-filters").hidden = n === 0;
+  };
+  filters.addEventListener("click", (e) => {
+    const chip = e.target.closest(".chip.removable");
+    if (!chip) return;
+    e.preventDefault();
+    const next = chip.nextElementSibling?.matches(".chip.removable") ? chip.nextElementSibling : chip.previousElementSibling?.matches(".chip.removable") ? chip.previousElementSibling : document.getElementById("filter-btn");
+    chip.remove();
+    next.focus();
+    syncCount();
+  });
+  document.getElementById("clear-filters").addEventListener("click", () => {
+    filters.querySelectorAll(".chip.removable").forEach((c) => c.remove());
+    document.getElementById("filter-btn").focus();
+    syncCount();
+  });
+
+  // ---- 弹层子页（流水详情 / 抽屉里的账户详情）----
+  const PAGES = {
+    main: { title: "流水详情", body: `<dl class="kv"><dt>商户</dt><dd>LAWSON 新宿店</dd><dt>金额</dt><dd class="num">¥648</dd><dt>分类</dt><dd>餐饮</dd></dl>`, foot: `<button class="btn" type="button" data-act="save">保存</button>` },
+    split: { title: "分成几份", body: `<div class="form-row"><label for="sp-n">份数</label><input id="sp-n" class="field" type="number" value="2" min="2"></div><p class="hint">每份 ¥324</p>`, foot: `<button class="btn" type="button" data-act="confirm">确认分成 2 份</button>` },
+    refund: { title: "这是一笔退款", body: `<p class="muted">选出它退的是哪一笔，两笔会互相抵消。</p><div class="list divided"><button class="list-row compact" type="button"><span class="row-main"><span class="row-title">LAWSON 新宿店</span><span class="row-sub">11/28 · ¥648</span></span></button></div>`, foot: `<button class="btn" type="button" data-act="confirm">确认</button>` },
+    delete: { title: "删除这笔流水", body: `<div class="callout warn"><strong>会移到回收站</strong>，30 天内可以找回。</div>`, foot: `<button class="btn danger" type="button" data-act="confirm">删除</button>` },
+    login: { title: "改登录信息", body: `<div class="form-row"><label for="lg-id">登录 ID</label><input id="lg-id" class="field" value="user-0001"></div>`, foot: `<button class="btn" type="button" data-act="confirm">保存</button>` },
+    account: { title: "账户详情", body: `<dl class="kv end"><dt>还欠</dt><dd>¥42,180</dd><dt>下次扣</dt><dd>12/27</dd></dl><div class="menu-list u-mt-3"><button class="menu-item" type="button" data-go="login"><i data-icon="key-round"></i>改登录信息</button><button class="menu-item danger" type="button" data-go="delete"><i data-icon="unlink"></i>解除同步</button></div>`, foot: "" }
+  };
+
+  /** 一个「弹层 + 子页栈」：子页状态由应用管理，包里只给返回键与过渡 */
+  function pager({ title, body, foot, back, rootPage }) {
+    const stack = [rootPage];
+    const show = (id, dir) => {
+      const p = PAGES[id];
+      title.textContent = p.title;
+      body.innerHTML = p.body;
+      foot.innerHTML = p.foot;
+      foot.hidden = !p.foot;
+      back.hidden = stack.length < 2;
+      body.dataset.enter = dir;
+      body.style.animation = "none"; void body.offsetWidth; body.style.animation = ""; // 同方向连续切换也重新触发（React 换 key 即可）
+      enhanceIcons(body);
+      (dir ? title : null)?.focus();
+    };
+    return {
+      reset() { stack.length = 1; show(rootPage, ""); delete body.dataset.enter; },
+      go(id) { stack.push(id); show(id, "forward"); },
+      back() { if (stack.length < 2) return false; stack.pop(); show(stack.at(-1), "back"); return true; },
+      get depth() { return stack.length; }
+    };
+  }
+
+  // 弹层版
+  const ov = document.getElementById("tx-overlay");
+  const txBody = document.getElementById("tx-body");
+  const txFoot = document.getElementById("tx-foot");
+  const txMoreWrap = document.getElementById("tx-more-wrap");
+  const sheetPages = pager({ title: document.getElementById("tx-title"), body: txBody, foot: txFoot, back: document.getElementById("tx-back"), rootPage: "main" });
+  let ovHandle = null;
+  let opener = null;
+  const closeSheet = () => { ov.hidden = true; ovHandle?.destroy(); ovHandle = null; opener?.focus(); };
+  const syncMore = () => { txMoreWrap.hidden = sheetPages.depth > 1; };
+  document.getElementById("open-sheet").addEventListener("click", (e) => {
+    opener = e.currentTarget;
+    sheetPages.reset(); syncMore();
+    ov.hidden = false;
+    // Esc / 点遮罩 / 下拉：在子页里先回上一页，回到主页后才关闭
+    ovHandle = mountOverlay(ov, { dragClose: true, onClose: () => { if (sheetPages.back()) syncMore(); else closeSheet(); } });
+    document.getElementById("tx-title").focus();
+  });
+  document.getElementById("tx-close").addEventListener("click", closeSheet);
+  document.getElementById("tx-back").addEventListener("click", () => { sheetPages.back(); syncMore(); });
+  const txMenu = document.getElementById("tx-menu");
+  attachMenu(document.getElementById("tx-more"), txMenu);
+  txMenu.addEventListener("click", (e) => { const b = e.target.closest("[data-go]"); if (b) { sheetPages.go(b.dataset.go); syncMore(); } });
+  txFoot.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-act]");
+    if (!b) return;
+    toast(b.dataset.act === "save" ? "已保存" : "已完成", { tone: "ok" });
+    closeSheet();
+  });
+
+  // 抽屉版（返回键带文字）
+  const drawer = document.getElementById("drawer");
+  const drOv = document.getElementById("dr-overlay");
+  const drBody = document.getElementById("dr-body");
+  const drPages = pager({ title: document.getElementById("dr-title"), body: drBody, foot: document.getElementById("dr-foot"), back: document.getElementById("dr-back"), rootPage: "account" });
+  let drHandle = null;
+  const closeDrawer = () => { drawer.hidden = true; drOv.hidden = true; drHandle?.destroy(); drHandle = null; document.getElementById("open-drawer").focus(); };
+  document.getElementById("open-drawer").addEventListener("click", () => {
+    drPages.reset();
+    drawer.hidden = false; drOv.hidden = false;
+    drHandle = mountOverlay(drOv, { onClose: () => { if (!drPages.back()) closeDrawer(); } });
+    document.getElementById("dr-title").focus();
+  });
+  document.getElementById("dr-close").addEventListener("click", closeDrawer);
+  document.getElementById("dr-back").addEventListener("click", () => drPages.back());
+  drBody.addEventListener("click", (e) => { const b = e.target.closest("[data-go]"); if (b) drPages.go(b.dataset.go); });
+  document.getElementById("dr-foot").addEventListener("click", (e) => { if (e.target.closest("[data-act]")) { toast("已完成", { tone: "ok" }); closeDrawer(); } });
+
+  // ---- 行内菜单 ----
+  attachMenu(document.getElementById("row-menu-btn"), document.getElementById("row-menu"));
+
+  // ---- 柱状图（数据均为虚构）----
+  const periods = ["6/1–6/30", "7/1–7/31", "8/1–8/31", "9/1–9/30", "10/1–10/31", "11/1–11/30"];
+  const yen = (v) => `${v < 0 ? "−" : ""}¥${Math.abs(Math.round(v)).toLocaleString("en-US")}`;
+  const rand = (lo, hi) => Math.round((lo + Math.random() * (hi - lo)) / 100) * 100;
+  const make = () => {
+    const inc = periods.map(() => rand(300000, 340000));
+    const exp = periods.map(() => rand(240000, 360000));
+    return { inc, exp, net: inc.map((v, i) => v - exp[i]) };
+  };
+  let data = make();
+  const out = document.getElementById("chart-a-out");
+  const viewLink = (i) => {
+    const a = document.createElement("a");
+    a.className = "link";
+    a.href = link({ period: String(i) }) + "#chart-a";
+    a.append("看这个周期", icon("arrow-right"));
+    return a;
+  };
+  const chartA = mountColumnChart(document.getElementById("chart-a"), {
+    categories: periods,
+    series: [{ name: "收入", values: data.inc, tone: "inc" }, { name: "支出", values: data.exp, tone: "exp" }],
+    line: { name: "结余", values: data.net },
+    format: yen,
+    label: "每期收入与支出",
+    actions: viewLink,
+    onSelect: (i) => { out.textContent = i == null ? "取消选中" : `${i}（${periods[i]}）`; }
+  });
+  const cats = ["餐饮", "日用", "交通", "其他"];
+  const stackVals = () => cats.map(() => periods.map(() => rand(10000, 90000)));
+  let sv = stackVals();
+  const chartB = mountColumnChart(document.getElementById("chart-b"), {
+    categories: periods,
+    series: cats.map((name, k) => ({ name, values: sv[k] })),
+    stacked: true,
+    format: yen,
+    label: "每期分类支出",
+    selected: periods.length - 1,
+    actions: viewLink
+  });
+  const chartC = mountColumnChart(document.getElementById("chart-c"), {
+    categories: periods,
+    series: [{ name: "结余", values: data.net, tone: "idle" }],
+    format: yen,
+    height: 160,
+    label: "每期结余",
+    hint: ""
+  });
+  document.getElementById("chart-shuffle").addEventListener("click", () => {
+    data = make(); sv = stackVals();
+    chartA.update({ series: [{ name: "收入", values: data.inc, tone: "inc" }, { name: "支出", values: data.exp, tone: "exp" }], line: { name: "结余", values: data.net } });
+    chartB.update({ series: cats.map((name, k) => ({ name, values: sv[k] })) });
+    chartC.update({ series: [{ name: "结余", values: data.net, tone: "idle" }] });
+  });
+  document.getElementById("chart-select-last").addEventListener("click", () => chartA.select(periods.length - 1));
+
+  // ---- 新图标 ----
+  const NEW = ["list", "receipt", "wallet", "inbox", "chart-column", "chart-line", "heart", "calendar-check", "archive", "archive-restore", "banknote", "split", "undo-2", "hand-coins", "tag", "list-checks", "credit-card", "landmark", "key-round", "smartphone", "unlink", "history", "file-up"];
+  const grid = document.getElementById("new-icons");
+  for (const n of NEW) { const c = document.createElement("div"); c.className = "inner"; c.append(icon(n), n); grid.append(c); }
+</script>
+</body>
+</html>
