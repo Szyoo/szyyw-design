@@ -1,5 +1,30 @@
 # Changelog
 
+## v0.34.0 — 2026-12-14
+
+**导航与状态**（DESIGN.md §16.7，手测页 `demo/components-v034.html`）：手机一级导航、按月 / 按年翻看、待办列表的状态，收进包里。纯 CSS；除一条修复外都是新增。
+
+**新增**
+- 底部标签栏 `.app-tabbar > .app-tab`（图标 + `.app-tab-label` + 可选 `.badge` / `.badge-dot`，当前项 `aria-current="page"`）：只在 ≤767px 或触屏的主屏 App（standalone）里显示，
+  fixed 贴底、垫 `--safe-bottom`、横屏让开刘海，层级 40；键盘弹起（`html.kb-open`）时收起。顶部一级 `.tabs` 加 `.tabbar-hide`，两者同时写在页面里，标签栏显示时顶部那份自动隐藏。
+- CSS 变量 `--tabbar-space`（包写，可读）：标签栏显示时为 `--nav-h`，`.app-frame` 底部内距、toast、`.action-bar`（含 `.sticky`）、`body.app-screen` 的 `.app-frame` 自动让开；应用自己贴底的元素也可以加上它。
+- 期间切换器 `.period-nav`（`.period-prev` / `.period-current` / `.period-next`）：‹ 当前 › 三段同框，md 档 36、触屏 40；前后键写 `<a href>`、留空自动画箭头，端点去掉 href、补 `role="link"` 并加 `aria-disabled="true"` 即熄灭；
+  中间可以是纯文字、`details` + `.menu` 链接列表（纯 HTML 下拉，当前项 `aria-current="page"`），或 `select.period-select`（挂 Glide Select 后支持分组、键盘选择）。
+- 列表行状态色条 `.list-row.ok/.warn/.err/.info/.idle`：与 `tr.ok` 等表格行状态同一写法同一色值（左侧 3px 色条，`.err` 加淡红底），与选中、按下叠用时色条保留。
+
+**修复**
+- `.list.gap` 里的选中行悬停时保持选中底与选中描边（原来会换成普通行的悬停描边、选中色消失），与 `.list` 一致。
+
+**应用侧怎么迁**
+- 自写的手机底部导航 → `.app-tabbar`；手机上隐藏顶部导航的自写媒体查询 → `.tabbar-hide`。原来为底部导航手调的 `--toast-offset` / `--action-bar-offset` 要删掉，否则会多抬一截。
+- 自写的「‹ 上一月 | 当前 | 下一月 ›」链接组、年份 `<select onchange>` → `.period-nav`。
+- 待办 / 告警列表里自写的左侧状态条 → `.list-row.warn` 等。
+
+**可见变化**
+- 一般没有可见变化：没有 `.app-tabbar` 的页面 `--tabbar-space` 为 0，贴底组件位置不变。
+- 已在 `.list-row` 上写了 `.ok` / `.warn` / `.err` / `.info` / `.idle` 类名的，会出现左侧色条（`.err` 加淡红底）。
+- `.list.gap` 的选中行悬停：见上方「修复」。
+
 ## v0.33.3 — 2026-11-25
 
 **修复**

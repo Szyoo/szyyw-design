@@ -14,6 +14,7 @@ szyyw.xyz 设计语言的共享实现：design tokens、玻璃组件层、右上
 - 鼠标效果：默认 / Target Cursor
 - 吸顶标题：`.page-head.sticky` / `.section-head.sticky`（+ 可选 `./sticky-heads`）
 - 标签页与分段控件：`.tabs > .tab` / `.seg > button` 滑块分段（+ 可选 `./tabs` 滑动滑块，`mountChrome` 缺省开）
+- 手机底部标签栏 `.app-tabbar`（与顶部 `.tabs` 自动互斥）、期间切换器 `.period-nav`
 - 组件：Swipe Toast、行菜单、TechText 字标、Squish Switch、Glide Select、Status Mark、Lattice Loader、Gradual Blur、Branched Menu
 - 内置 zh / ja / en 文案
 
@@ -24,17 +25,17 @@ npm（钉精确 tag）：
 ```jsonc
 // package.json
 "dependencies": {
-  "@szyyw/design": "github:Szyoo/szyyw-design#v0.33.3"
+  "@szyyw/design": "github:Szyoo/szyyw-design#v0.34.0"
 }
 ```
 
 CDN（无构建步骤的项目，免 vendoring）：每个 `vX.Y.Z` tag 发布到 `https://design.szyyw.xyz/vX.Y.Z/`，内容即该 tag 的 `git archive`，发布后不再改写（`Cache-Control: immutable`，CORS `*`）。
 
 ```html
-<link rel="stylesheet" href="https://design.szyyw.xyz/v0.33.3/tokens.css">
-<link rel="stylesheet" href="https://design.szyyw.xyz/v0.33.3/components.css">
+<link rel="stylesheet" href="https://design.szyyw.xyz/v0.34.0/tokens.css">
+<link rel="stylesheet" href="https://design.szyyw.xyz/v0.34.0/components.css">
 <script type="module">
-  import { mountChrome } from "https://design.szyyw.xyz/v0.33.3/chrome.js";
+  import { mountChrome } from "https://design.szyyw.xyz/v0.34.0/chrome.js";
   mountChrome({ /* … */ });
 </script>
 ```
@@ -46,7 +47,7 @@ CDN（无构建步骤的项目，免 vendoring）：每个 `vX.Y.Z` tag 发布�
 vendoring（复制到项目目录）：只用上游 `sync.sh`，从目标 tag 取脚本，文件清单与该版本一致：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Szyoo/szyyw-design/v0.33.3/sync.sh \
+curl -fsSL https://raw.githubusercontent.com/Szyoo/szyyw-design/v0.34.0/sync.sh \
   | sh -s -- ./static/vendor/szyyw-design v0.28.0
 ```
 
@@ -379,6 +380,25 @@ openLightbox({ items: [{ src, thumb, width, height }], start: 0, onClose });
 import { fitViewport, autoUpdate } from "@szyyw/design/webapp";
 fitViewport();                                                   // 整屏页面：--app-h 跟随可见视口，键盘弹起时 html.kb-open
 autoUpdate({ current: document.documentElement.dataset.version, check: () => fetchVersion() });
+```
+
+### 底部标签栏 · 期间切换器 · 列表行状态（v0.34.0）
+
+手机一级导航、按月 / 按年翻看、待办列表的行状态，纯 CSS。细则见 DESIGN.md §16.7，手测页 `demo/components-v034.html`。
+底部标签栏只在 ≤767px 或触屏主屏 App 里显示，显示时顶部 `.tabbar-hide` 隐藏、toast 与 `.action-bar` 自动让开（`--tabbar-space`）。
+
+```html
+<nav class="tabs tabbar-hide">…</nav>   <!-- 顶部一级导航，标签栏显示时隐藏 -->
+<nav class="app-tabbar" aria-label="主导航">
+  <a class="app-tab" href="/" aria-current="page"><i data-icon="house"></i><span class="app-tab-label">首页</span></a>
+  <a class="app-tab" href="/todo"><i data-icon="bell"></i><span class="app-tab-label">待办</span><span class="badge">3</span></a>
+</nav>
+<nav class="period-nav" aria-label="月份">
+  <a class="period-prev" href="?m=2026-10" aria-label="上一月"></a>
+  <span class="period-current">2026 年 11 月</span>
+  <a class="period-next" role="link" aria-disabled="true" aria-label="下一月（已是最新）"></a>   <!-- 端点：不写 href -->
+</nav>
+<div class="list divided"><a class="list-row warn" href="…">…</a></div>
 ```
 
 ### 刻度与交互状态（v0.28.0）

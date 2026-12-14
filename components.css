@@ -108,8 +108,9 @@ a {
   min-height: 100vh;
   min-height: 100dvh;
   /* 底部安全区（v0.32.0）：文档滚动的页面滚到底时，最后一块内容不被 Home 指示条盖住。
-     全局 border-box，min-height 已含这段，不会多出滚动；没有安全区（桌面、竖屏浏览器）时为 0，外观不变 */
-  padding-bottom: var(--safe-bottom);
+     全局 border-box，min-height 已含这段，不会多出滚动；没有安全区（桌面、竖屏浏览器）时为 0，外观不变。
+     v0.34.0：底部标签栏 .app-tabbar 显示时再加它的高（--tabbar-space，包写；没有标签栏时为 0） */
+  padding-bottom: calc(var(--tabbar-space, 0px) + var(--safe-bottom));
 }
 /* 状态栏遮罩（v0.32.0）：主屏 App 竖屏配 black-translucent 时状态栏透明，页面上滚的内容会从时间 / 电量图标底下穿过。
    顶部固定一条 --bg 底（高 = 顶部安全区，下沿再渐隐 --sp-2，但不超过安全区本身）。
@@ -125,8 +126,9 @@ a {
   background: linear-gradient(to bottom, var(--bg) env(safe-area-inset-top, 0px), transparent);
   pointer-events: none;
 }
-/* 整屏页面自己管底部（输入栏用 --safe-bottom），外框不再垫；内容只在内部区域滚动、不会穿过状态栏，也不要遮罩 */
-body.app-screen .app-frame { padding-bottom: 0; }
+/* 整屏页面自己管底部（输入栏用 --safe-bottom），外框不再垫；内容只在内部区域滚动、不会穿过状态栏，也不要遮罩。
+   有底部标签栏时只让出标签栏本身的高：标签栏里的安全区那一段正好由输入栏自己的 --safe-bottom 内距垫上 */
+body.app-screen .app-frame { padding-bottom: var(--tabbar-space, 0px); }
 body.app-screen .app-frame::before { content: none; }
 
 /* ---------- 整屏页面（v0.32.0，主屏 Web App；DESIGN.md「主屏 Web App」） ----------
@@ -2002,11 +2004,12 @@ table.tbl {
 
 /* ---------- toast（toast.js）----------
    区域底部居中；有底部导航的页面把 --toast-offset 抬到导航之上：
-   :root { --toast-offset: calc(var(--nav-h) + 12px); } */
+   :root { --toast-offset: calc(var(--nav-h) + 12px); }
+   用包里的底部标签栏 .app-tabbar（v0.34.0）时不必设：它显示时 --tabbar-space 自动把 toast 抬到栏上方 */
 .toast-region {
   position: fixed;
   left: 50%;
-  bottom: calc(var(--toast-offset, 20px) + var(--safe-bottom));
+  bottom: calc(var(--toast-offset, 20px) + var(--tabbar-space, 0px) + var(--safe-bottom));
   transform: translateX(-50%);
   z-index: 60;
   display: flex;
@@ -3582,7 +3585,8 @@ select.field.small { padding-right: 30px; }
   background: var(--selected-bg);
   box-shadow: inset 0 0 0 1px var(--selected-border);
 }
-.list.gap > .list-row:is(.selected, [aria-selected="true"], [aria-current]:not([aria-current="false"])) { background: var(--selected-bg); border-color: var(--selected-border); box-shadow: none; }
+.list.gap > .list-row:is(.selected, [aria-selected="true"], [aria-current]:not([aria-current="false"])),
+.list.gap > .list-row:is(.selected, [aria-selected="true"], [aria-current]:not([aria-current="false"])):hover { background: var(--selected-bg); border-color: var(--selected-border); box-shadow: none; }
 .list-row:is(:disabled, [aria-disabled="true"]) { opacity: 0.45; cursor: not-allowed; }
 
 /* 行内三段：lead（图标 / 缩略图 / 头像）· main（标题 + 次行，单行省略）· end（数值 / 操作 / chevron，不被挤没） */
@@ -4782,7 +4786,8 @@ textarea.field { vertical-align: top; }
      <div class="action-bar-actions"><button class="btn-ghost">清空</button><button class="btn">寄出</button></div>
    </div>
    缺省 fixed 贴底居中（宽 min(--action-bar-w 720px, 100% − 32)，底距 --action-bar-offset 16 + 安全区），弹层玻璃底 + 浮层阴影；
-   z-index 40（同底部导航，低于 .overlay / .sheet 50、toast 60）。有底部导航时把 --action-bar-offset 设到导航之上。
+   z-index 40（同底部导航，低于 .overlay / .sheet 50、toast 60）。有底部导航时把 --action-bar-offset 设到导航之上；
+   包里的底部标签栏 .app-tabbar（v0.34.0）显示时由 --tabbar-space 自动让开，不必设。
    显示时自动：toast 抬到操作条上方（--toast-offset），.app-main 末尾补一段同高的留白（::after），最后一行内容不被挡。
    .sticky：改为 position: sticky 留在文档流里（贴所在滚动容器底部，不算全局层级）。≤640px 按钮换到下一行撑满 */
 .action-bar {
@@ -4790,7 +4795,7 @@ textarea.field { vertical-align: top; }
   z-index: 40;
   left: 0;
   right: 0;
-  bottom: calc(var(--action-bar-offset, var(--sp-4)) + var(--safe-bottom));
+  bottom: calc(var(--action-bar-offset, var(--sp-4)) + var(--tabbar-space, 0px) + var(--safe-bottom));
   width: min(var(--action-bar-w, 720px), calc(100% - var(--sp-4) * 2));
   margin-inline: auto;
   display: flex;
@@ -4809,7 +4814,7 @@ textarea.field { vertical-align: top; }
   line-height: var(--lh-snug);
   animation: rise var(--dur-base) var(--ease) both;
 }
-.action-bar.sticky { position: sticky; z-index: 20; left: auto; right: auto; width: auto; margin-inline: 0; bottom: calc(var(--sp-3) + var(--safe-bottom)); animation: none; }
+.action-bar.sticky { position: sticky; z-index: 20; left: auto; right: auto; width: auto; margin-inline: 0; bottom: calc(var(--sp-3) + var(--tabbar-space, 0px) + var(--safe-bottom)); animation: none; }
 /* v0.33.0 .inline：右侧只放紧凑的小控件（徽标、图标按钮）时用——窄屏下不另起一行、按钮不撑满；说明文字可多行 */
 .action-bar.inline > .action-bar-text { flex: 1 1 0; }
 .action-bar-text { flex: 1 1 auto; min-width: 0; color: var(--text-dim); overflow-wrap: anywhere; }
@@ -4821,7 +4826,7 @@ textarea.field { vertical-align: top; }
 }
 :root:has(.action-bar:not([hidden], .sticky)) .app-main::after { content: ""; display: block; height: var(--action-bar-space); }
 @media (max-width: 640px) {
-  .action-bar:not(.sticky) { width: calc(100% - var(--sp-2) * 2); bottom: calc(var(--action-bar-offset, var(--sp-2)) + var(--safe-bottom)); }
+  .action-bar:not(.sticky) { width: calc(100% - var(--sp-2) * 2); bottom: calc(var(--action-bar-offset, var(--sp-2)) + var(--tabbar-space, 0px) + var(--safe-bottom)); }
   .action-bar { flex-wrap: wrap; padding: var(--sp-3); }
   .action-bar-actions { flex: 1 1 100%; }
   .action-bar-actions > :is(.btn, .btn-ghost) { flex: 1 1 0; }
@@ -5206,4 +5211,327 @@ textarea.field { vertical-align: top; }
 @media (prefers-reduced-motion: reduce) {
   .lightbox-frame, .lightbox-full { transition: none; }
   .lightbox-stage[data-state="loaded"] .lightbox-thumb { transition: none; }
+}
+
+/* ============================================================
+   v0.34.0：底部标签栏 .app-tabbar / 期间切换器 .period-nav / 列表行状态色条 .list-row.ok…（DESIGN.md §16.7）
+   全部是新类或既有类的修饰类。贴底组件（.app-frame 底部内距、toast、.action-bar）的位置里加了 --tabbar-space，
+   只有页面里有 .app-tabbar 且它正显示时才不为 0，其余情况外观不变。
+   手测 demo/components-v034.html
+   ============================================================ */
+
+/* 本段用到的 Lucide 图标遮罩（内部变量，别在应用里引用；路径与 ./icons 同源） */
+:root {
+  --mask-chevron-left: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15 18-6-6 6-6'/%3E%3C/svg%3E");
+  --mask-chevron-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E");
+  --mask-chevron-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* ---------- 底部标签栏 .app-tabbar > .app-tab ----------
+   <nav class="app-tabbar" aria-label="主导航">
+     <a class="app-tab" href="/" aria-current="page"><i data-icon="house"></i><span class="app-tab-label">首页</span></a>
+     <a class="app-tab" href="/todo"><i data-icon="bell"></i><span class="app-tab-label">待办</span><span class="badge">3</span></a>
+   </nav>
+   只在窄屏（≤767px）或触屏的主屏 App（standalone + pointer: coarse）里显示，其余情况 display: none；
+   顶部的一级 .tabs 加 .tabbar-hide，两者同时写在页面里，由这里切换（标签栏显示时 .tabbar-hide 隐藏）。
+   显示时在 :root 写 --tabbar-space（= --nav-h，不含安全区），贴底组件据此让开；键盘弹起（html.kb-open）时收起、--tabbar-space 归零。
+   层级 40（§3「底部导航」），低于 .overlay / .sheet / .drawer、.menu、toast，弹层打开时盖住它。
+   当前项：aria-current="page"（SPA 里用 button 时同样写 aria-current）；选中态由服务端 / 路由写，包里不带 JS。 */
+.app-tabbar {
+  --tab-icon: 22px;
+  position: fixed;
+  z-index: 40;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: none;
+  justify-content: center;
+  align-items: stretch;
+  height: calc(var(--nav-h) + var(--safe-bottom));
+  /* 横屏刘海：左右让开安全区；底部垫 Home 指示条 */
+  padding: 0 max(var(--sp-1), env(safe-area-inset-right, 0px)) var(--safe-bottom) max(var(--sp-1), env(safe-area-inset-left, 0px));
+  border-top: 1px solid var(--glass-border);
+  background: var(--sheet-bg);
+  -webkit-backdrop-filter: blur(var(--blur-md));
+  backdrop-filter: blur(var(--blur-md));
+  box-shadow: var(--glass-inset);
+}
+.app-tab {
+  appearance: none;
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: calc(var(--sp-6) * 4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+  margin: 0;
+  /* 图标顶到上沿 12，下面一行字；整格（高 --nav-h，≥ 40）都是点按区 */
+  padding: var(--sp-3) var(--sp-1) 0;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  line-height: var(--lh-tight);
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  /* 指示块（::before，z -1）只压在本格的图标与文字下面，不漏到栏外 */
+  isolation: isolate;
+  transition: color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+/* 图标后面的指示块：当前项着色族，悬停衬底；位置跟图标中心对齐（上沿 12 + 图标半高） */
+.app-tab::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: calc(var(--sp-3) + var(--tab-icon) / 2 - var(--h-sm) / 2);
+  left: 50%;
+  width: calc(var(--h-sm) * 2);
+  max-width: calc(100% - var(--sp-1));
+  height: var(--h-sm);
+  border-radius: var(--r-pill);
+  translate: -50% 0;
+  background: transparent;
+  transition: background var(--dur-fast) var(--ease), box-shadow var(--dur-base) var(--ease);
+}
+.app-tab > .icon,
+.app-tab > svg { flex: none; width: var(--tab-icon); height: var(--tab-icon); }
+.app-tab-label {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@media (hover: hover) {
+  .app-tab:hover:not([aria-current="page"], :disabled, [aria-disabled="true"]) { color: var(--text); }
+  .app-tab:hover:not([aria-current="page"], :disabled, [aria-disabled="true"])::before { background: var(--hover-tint); }
+}
+.app-tab:active:not(:disabled, [aria-disabled="true"]) { transform: scale(0.97); }
+.app-tab:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+.app-tab[aria-current="page"] { color: var(--text); font-weight: 600; }
+.app-tab[aria-current="page"] > :is(.icon, svg) { color: var(--accent); }
+.app-tab[aria-current="page"]::before { background: var(--selected-bg); box-shadow: inset 0 0 0 1px var(--selected-border); }
+.app-tab:is(:disabled, [aria-disabled="true"]) { opacity: 0.45; cursor: not-allowed; }
+/* 徽标：贴在图标右上角；描边用栏底色，叠在图标上也分得清 */
+.app-tab > :is(.badge, .badge-dot) {
+  position: absolute;
+  top: calc(var(--sp-3) - 4px);
+  left: calc(50% + var(--tab-icon) / 2 - 6px);
+  right: auto;
+  box-shadow: 0 0 0 2px var(--sheet-bg);
+  pointer-events: none;
+}
+.app-tab > .badge-dot { top: calc(var(--sp-3) - 2px); left: calc(50% + var(--tab-icon) / 2 - 4px); }
+.app-tab > .badge.neutral { box-shadow: inset 0 0 0 1px var(--glass-border), 0 0 0 2px var(--sheet-bg); }
+
+@media (max-width: 767px), (display-mode: standalone) and (pointer: coarse) {
+  .app-tabbar { display: flex; }
+  :root:has(.app-tabbar:not([hidden])) .tabbar-hide { display: none; }
+  :root:not(.kb-open):has(.app-tabbar:not([hidden])) { --tabbar-space: var(--nav-h); }
+}
+html.kb-open .app-tabbar { display: none; }
+/* 窄屏贴底状态条（.action-bar.sticky）原本贴到屏幕最下沿、内距垫安全区；标签栏显示时改为贴在栏上沿，安全区归栏 */
+@media (max-width: 640px) {
+  :root:not(.kb-open):has(.app-tabbar:not([hidden])) .action-bar.sticky {
+    bottom: calc(var(--tabbar-space) + var(--safe-bottom));
+    padding-bottom: var(--sp-3);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-tab, .app-tab::before { transition: none; }
+  .app-tab:active { transform: none; }
+}
+
+/* ---------- 期间切换器 .period-nav ----------
+   <nav class="period-nav" aria-label="月份">
+     <a class="period-prev" href="?m=2026-10" rel="prev" aria-label="上一月：2026 年 10 月"></a>
+     <span class="period-current">2026 年 11 月</span>
+     <a class="period-next" role="link" aria-disabled="true" aria-label="下一月（已是最新）"></a>
+   </nav>
+   ‹ 当前 › 三段同在一个 md 档（36，触屏 40）的描边框里。前后键写成 <a href>（不依赖 JS），也可以是 <button>；
+   留空自动画 chevron（也可放 ./icons 图标）。端点：去掉 href、补 role="link"（读屏才认得出是停用的链接），再加 aria-disabled="true"（button 用 disabled），熄灭 .45、不可点。
+   中间三选一：<span class="period-current">（纯显示）· <details class="period-current">（summary + .menu 链接列表，纯 HTML 下拉）·
+   <select class="period-select" data-glide>（Glide Select，支持 optgroup 分组；选中后跳转要应用写一行 change 监听）。 */
+.period-nav {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  max-width: 100%;
+  height: var(--h-md);
+  border: 1px solid var(--control-border);
+  border-radius: var(--r-sm);
+  background: var(--field-bg);
+  color: var(--text);
+  font-size: var(--fs-base);
+  line-height: var(--lh-tight);
+  vertical-align: middle;
+}
+.period-prev,
+.period-next {
+  appearance: none;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: calc(var(--h-md) - 2px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--r-sm) - 1px);
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+.period-prev:empty::before,
+.period-next:empty::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  -webkit-mask: var(--mask-chevron-left) center / contain no-repeat;
+  mask: var(--mask-chevron-left) center / contain no-repeat;
+}
+.period-next:empty::before { -webkit-mask-image: var(--mask-chevron-right); mask-image: var(--mask-chevron-right); }
+:is(.period-prev, .period-next) > .icon { width: 16px; height: 16px; }
+:is(.period-prev, .period-next):hover:not(:disabled, [aria-disabled="true"], a:not([href])) { color: var(--text); background: var(--hover-tint); }
+:is(.period-prev, .period-next):active:not(:disabled, [aria-disabled="true"], a:not([href])) { transform: scale(0.97); }
+:is(.period-prev, .period-next):focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+:is(.period-prev, .period-next):is(:disabled, [aria-disabled="true"], a:not([href])) { opacity: 0.45; cursor: not-allowed; }
+/* 带着 href 却标了 aria-disabled 的链接：鼠标点不动（键盘仍能触发——端点请直接去掉 href） */
+a:is(.period-prev, .period-next)[aria-disabled="true"] { pointer-events: none; }
+
+/* 中间的当前值：等宽数字、单行省略，宽度随内容 */
+.period-current {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--sp-2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+a.period-current { color: inherit; text-decoration: none; border-radius: calc(var(--r-sm) - 1px); }
+a.period-current:hover { background: var(--hover-tint); }
+a.period-current:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+
+/* details 下拉：summary 是触发器（带 chevron-down），.menu 是链接列表；当前项写 aria-current="page" */
+details.period-current { position: relative; display: block; padding: 0; }
+details.period-current > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  height: 100%;
+  min-width: 0;
+  padding: 0 var(--sp-2) 0 var(--sp-3);
+  border-radius: calc(var(--r-sm) - 1px);
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background var(--dur-fast) var(--ease);
+}
+details.period-current > summary::-webkit-details-marker { display: none; }
+details.period-current > summary::after {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background-color: var(--text-dim);
+  -webkit-mask: var(--mask-chevron-down) center / contain no-repeat;
+  mask: var(--mask-chevron-down) center / contain no-repeat;
+  transition: transform var(--dur-base) var(--ease);
+}
+details.period-current[open] > summary::after { transform: rotate(180deg); }
+details.period-current > summary:hover { background: var(--hover-tint); }
+details.period-current > summary:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+/* 菜单在当前值下方居中（用 translate，不和 .menu 入场动画的 transform 打架） */
+details.period-current > .menu {
+  left: 50%;
+  right: auto;
+  translate: -50% 0;
+  max-height: min(60vh, calc(var(--h-row) * 9 + var(--sp-1) * 2));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-weight: 400;
+}
+.period-nav .menu-item[aria-current]:not([aria-current="false"]) { color: var(--text); background: var(--selected-bg); font-weight: 600; }
+
+/* 原生 select（没挂 Glide 时也能用）与 Glide Select 触发器：去掉自己的描边与底，融进外框 */
+.period-nav > select.period-select {
+  min-width: 0;
+  height: 100%;
+  padding: 0 var(--sp-2);
+  border: 0;
+  border-radius: calc(var(--r-sm) - 1px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  cursor: pointer;
+}
+.period-nav > select.period-select:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+.period-nav > .glide-select { display: flex; min-width: 0; }
+.period-nav > .glide-select > .glide-select__trigger:not(.field) {
+  height: auto;
+  max-width: 100%;
+  padding: 0 var(--sp-2) 0 var(--sp-3);
+  border-color: transparent;
+  border-radius: calc(var(--r-sm) - 1px);
+  background: transparent;
+  font-size: var(--fs-base);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.period-nav > .glide-select > .glide-select__trigger:not(.field):hover,
+.period-nav > .glide-select > .glide-select__trigger:not(.field)[aria-expanded="true"] { border-color: transparent; background: var(--hover-tint); }
+.period-nav > .glide-select > .glide-select__trigger:not(.field):focus-visible { border-color: transparent; outline-offset: -2px; }
+
+@media (pointer: coarse) {
+  .period-nav { height: var(--h-touch); }
+  .period-prev, .period-next { width: calc(var(--h-touch) - 2px); }
+  .period-nav > select.period-select { font-size: var(--fs-input); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .period-prev, .period-next, details.period-current > summary, details.period-current > summary::after { transition: none; }
+  :is(.period-prev, .period-next):active { transform: none; }
+}
+
+/* ---------- 列表行状态色条 .list-row.ok / .warn / .err / .info / .idle ----------
+   与表格行 tr.ok…（v0.30.0）同一写法同一色值：左侧 3px 色条（--row-tone），.err 再加淡红底。
+   状态是逐行的，只认行上的类（写在 .list 容器上不生效）；和选中、按下叠用时色条保留 */
+.list-row:is(.ok, .warn, .err, .info, .idle) { box-shadow: inset 3px 0 0 var(--row-tone); }
+.list-row.ok { --row-tone: var(--ok); }
+.list-row.warn { --row-tone: var(--warn); }
+.list-row.err { --row-tone: var(--err); background: var(--tint-red-bg); }
+.list-row.info { --row-tone: var(--info); }
+.list-row.idle { --row-tone: color-mix(in srgb, var(--text-dim) 45%, transparent); }
+.list.gap > .list-row.err { background: var(--tint-red-bg); }
+/* .err 可点行悬停：淡红底上叠一层衬底；选中行不参与（悬停仍是选中底，见「选中：着色族」） */
+.list-row.err:is(a, button, [role="option"], [tabindex]):hover:not(:disabled, [aria-disabled="true"], .selected, [aria-selected="true"], [aria-current]:not([aria-current="false"])),
+.list.gap > .list-row.err:is(a, button, [role="option"], [tabindex]):hover:not(:disabled, [aria-disabled="true"], .selected, [aria-selected="true"], [aria-current]:not([aria-current="false"])) {
+  background: linear-gradient(var(--hover-tint), var(--hover-tint)), var(--tint-red-bg);
+}
+.list-row:is(.ok, .warn, .err, .info, .idle):is(.selected, [aria-selected="true"], [aria-current]:not([aria-current="false"])) {
+  box-shadow: inset 3px 0 0 var(--row-tone), inset 0 0 0 1px var(--selected-border);
+}
+.list.gap > .list-row:is(.ok, .warn, .err, .info, .idle):is(.selected, [aria-selected="true"], [aria-current]:not([aria-current="false"])) {
+  box-shadow: inset 3px 0 0 var(--row-tone);
+}
+.list-row:is(.ok, .warn, .err, .info, .idle):is(a, button, [role="option"], [tabindex]):active:not(:disabled, [aria-disabled="true"]) {
+  box-shadow: inset 3px 0 0 var(--row-tone), inset 0 0 0 100vmax var(--hover-tint);
 }

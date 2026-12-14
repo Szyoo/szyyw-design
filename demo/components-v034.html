@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="v0.34 手测">
+<title>v0.34.0 标签栏 · 期间切换 · 行状态 · 手测</title>
+<!--
+  v0.34.0 的手测页（不进 package files），对应 DESIGN.md §16.7。
+  仓库根目录 `python3 -m http.server 8080`，打开 http://localhost:8080/demo/components-v034.html
+    ?scheme=light|dark|auto   明暗（缺省 dark）
+    ?bar=1                    显示底部操作条（看它与 toast 被标签栏抬高）
+    ?m=YYYY-MM / ?y=YYYY      期间切换器的当前月 / 年（链接式，翻页就是改这个参数）
+    ?tab=<id>                 底部标签栏 / 顶部一级导航的当前项
+    ?frame=1                  页内 375 宽预览框用的精简模式（不再嵌套预览框）
+  手机宽度：浏览器窗口窄于 768px，或看「底部标签栏」一节的 375 宽预览框——标签栏出现、顶部一级 .tabs（.tabbar-hide）隐藏。
+  主屏模式（standalone）：手机上「添加到主屏幕」后从图标打开（本页 head 带 apple-mobile-web-app-capable）；
+  触屏设备上横屏 / iPad 宽屏也显示标签栏。桌面浏览器装成 App（精确指针）宽窗下仍用顶部 .tabs，开发者工具里切到触屏 + 窄宽即可模拟。
+  看点：标签栏安全区与徽标；?bar=1 时操作条和 toast 停在标签栏上方；期间切换器端点熄灭、键盘 Tab 可达、读屏标签；
+  details 下拉与 Glide 下拉（分组）；列表行色条与选中 / 悬停 / 按下叠用。
+-->
+<script>
+  (function () {
+    var s = new URLSearchParams(location.search).get("scheme");
+    document.documentElement.setAttribute("data-scheme", s === "light" || s === "auto" ? s : "dark");
+  })();
+</script>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../components.css">
+<style>
+  .demo { padding-bottom: var(--sp-6); }
+  .demo > section { margin-bottom: var(--sp-4); }
+  .demo h2.panel-title { margin-bottom: var(--sp-1); }
+  .note { margin: 0 0 var(--sp-3); font-size: var(--fs-sm); color: var(--text-dim); }
+  .demo h3.section-name { margin-top: var(--sp-5); }
+  .demo h3.section-name:first-of-type { margin-top: var(--sp-4); }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--sp-4); align-items: start; }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
+  .out { font-size: var(--fs-sm); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .preview { display: block; width: 375px; max-width: 100%; height: 720px; border: 1px solid var(--glass-border); border-radius: var(--r-lg); background: var(--bg); }
+  html.is-frame .only-full { display: none; }
+  /* 本身已是手机宽度时不再放预览框 */
+  @media (max-width: 767px) { .previews { display: none; } }
+</style>
+</head>
+<body>
+<div class="bg-layer" aria-hidden="true"></div>
+<div class="app-frame">
+  <header class="app-header">
+    <div class="app-brand">
+      <h1 class="app-title">导航与状态</h1>
+      <span class="app-sub">components · v0.34.0</span>
+    </div>
+  </header>
+
+  <main class="app-main demo">
+
+    <!-- 顶部一级导航：与底部标签栏同一份数据，加 .tabbar-hide，标签栏显示时由 CSS 隐藏 -->
+    <nav class="tabs tabbar-hide u-mb-4" aria-label="主导航（顶部）" data-nav>
+      <a class="tab" href="?tab=home" data-tab="home"><i data-icon="house"></i>首页</a>
+      <a class="tab" href="?tab=todo" data-tab="todo"><i data-icon="bell"></i>待办<span class="badge">3</span></a>
+      <a class="tab" href="?tab=calendar" data-tab="calendar"><i data-icon="calendar"></i>日历</a>
+      <a class="tab" href="?tab=settings" data-tab="settings"><i data-icon="settings"></i>设置</a>
+    </nav>
+
+    <!-- ========== 底部标签栏 ========== -->
+    <section class="glass panel">
+      <h2 class="panel-title">底部标签栏 <code>.app-tabbar</code></h2>
+      <p class="note">≤767px 或触屏主屏模式下显示在屏幕底部，顶部一级 <code>.tabs.tabbar-hide</code> 同时隐藏；宽屏桌面两者反过来。
+        显示时 <code>--tabbar-space</code> = <code>--nav-h</code>，<code>.app-frame</code> 底部、toast、<code>.action-bar</code> 自动让开。键盘弹起（<code>html.kb-open</code>）时收起。</p>
+      <div class="flow u-mb-3">
+        <button class="btn-ghost btn-small" type="button" id="toast-btn">弹一条 toast</button>
+        <a class="btn-ghost btn-small only-full" id="bar-link" href="?bar=1">显示底部操作条</a>
+        <span class="out">--tabbar-space：<b id="space-out">—</b></span>
+      </div>
+      <div class="only-full previews">
+        <h3 class="section-name">375 宽预览</h3>
+        <p class="note">同一页的精简模式（<code>?frame=1</code>），在框里滚到底、点标签、看徽标与安全区留白；带 <code>?bar=1</code> 的框里操作条停在标签栏上方。</p>
+        <div class="flow" style="align-items: start">
+          <iframe class="preview" id="pv1" title="375 宽预览：只有标签栏" loading="lazy"></iframe>
+          <iframe class="preview" id="pv2" title="375 宽预览：标签栏 + 底部操作条" loading="lazy"></iframe>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 期间切换器 ========== -->
+    <section class="glass panel" id="period">
+      <h2 class="panel-title">期间切换器 <code>.period-nav</code></h2>
+      <p class="note">‹ 当前 › 三段，前后是 <code>&lt;a href&gt;</code>（不依赖 JS）。端点去掉 href，补 <code>role="link"</code> 并加 <code>aria-disabled="true"</code>。本页范围 2025-01 … 2026-12 / 2019 … 2026，到端点按钮熄灭。</p>
+
+      <h3 class="section-name">纯显示 · span</h3>
+      <div class="flow">
+        <nav class="period-nav" aria-label="月份" data-period="month">
+          <a class="period-prev" rel="prev"></a>
+          <span class="period-current" data-label></span>
+          <a class="period-next" rel="next"></a>
+        </nav>
+        <span class="out">键盘 Tab 只经过可用的那一侧</span>
+      </div>
+
+      <h3 class="section-name">纯 HTML 下拉 · details + .menu</h3>
+      <div class="flow">
+        <nav class="period-nav" aria-label="月份" data-period="month">
+          <a class="period-prev" rel="prev"></a>
+          <details class="period-current">
+            <summary data-label></summary>
+            <div class="menu" data-menu></div>
+          </details>
+          <a class="period-next" rel="next"></a>
+        </nav>
+        <span class="out">链接列表，当前项 aria-current="page"</span>
+      </div>
+
+      <h3 class="section-name">Glide Select（分组）</h3>
+      <div class="flow">
+        <nav class="period-nav" aria-label="年度" data-period="year">
+          <a class="period-prev" rel="prev"></a>
+          <select class="period-select" data-glide aria-label="选择年度" id="year-select">
+            <optgroup label="近三年"><option value="2026">2026 年</option><option value="2025">2025 年</option><option value="2024">2024 年</option></optgroup>
+            <optgroup label="更早"><option value="2023">2023 年</option><option value="2022">2022 年</option><option value="2021">2021 年</option><option value="2020">2020 年</option><option value="2019">2019 年</option></optgroup>
+          </select>
+          <a class="period-next" rel="next"></a>
+        </nav>
+        <span class="out">选中后跳转靠一行 change 监听</span>
+      </div>
+
+      <h3 class="section-name">放进标题行</h3>
+      <div class="section-head">
+        <h3 class="section-name">工时明细</h3>
+        <nav class="period-nav" aria-label="月份" data-period="month">
+          <a class="period-prev" rel="prev"></a>
+          <span class="period-current" data-label></span>
+          <a class="period-next" rel="next"></a>
+        </nav>
+      </div>
+    </section>
+
+    <!-- ========== 列表行状态 ========== -->
+    <section class="glass panel">
+      <h2 class="panel-title">列表行状态色条 <code>.list-row.ok/.warn/.err/.info/.idle</code></h2>
+      <p class="note">与 <code>tr.ok</code> 等表格行状态同一写法：左侧 3px 色条，<code>.err</code> 加淡红底；选中、悬停、按下时色条保留。</p>
+      <div class="cols">
+        <div>
+          <h3 class="section-name">.list.divided（可点）</h3>
+          <div class="list divided" id="rows">
+            <a class="list-row err" href="#rows"><span class="row-lead"><span class="dot err"></span></span>
+              <span class="row-main"><span class="row-title">同步失败</span><span class="row-sub">上游接口超时 · 10:42</span></span>
+              <span class="row-end"><span class="row-chevron"></span></span></a>
+            <a class="list-row warn" href="#rows" aria-current="true"><span class="row-lead"><span class="dot warn"></span></span>
+              <span class="row-main"><span class="row-title">两条记录待确认</span><span class="row-sub">选中 + warn</span></span>
+              <span class="row-end"><span class="row-chevron"></span></span></a>
+            <a class="list-row info" href="#rows"><span class="row-lead"><span class="dot info"></span></span>
+              <span class="row-main"><span class="row-title">新数据已导入</span><span class="row-sub">共 24 条</span></span>
+              <span class="row-end"><span class="row-chevron"></span></span></a>
+            <a class="list-row ok" href="#rows"><span class="row-lead"><span class="dot ok"></span></span>
+              <span class="row-main"><span class="row-title">核对通过</span><span class="row-sub">昨天 18:05</span></span>
+              <span class="row-end"><span class="row-chevron"></span></span></a>
+            <div class="list-row idle"><span class="row-lead"><span class="dot idle"></span></span>
+              <span class="row-main"><span class="row-title">已归档</span><span class="row-sub">不可点的行</span></span></div>
+          </div>
+        </div>
+        <div>
+          <h3 class="section-name">.list.gap</h3>
+          <div class="list gap">
+            <div class="list-row err"><span class="row-main"><span class="row-title">数据读不到</span><span class="row-sub">行尾放操作按钮</span></span><span class="row-end"><button class="btn-ghost btn-small" type="button" id="retry">重试</button></span></div>
+            <div class="list-row warn"><span class="row-main"><span class="row-title">余额即将不足</span><span class="row-sub">剩余 3 天</span></span><span class="row-end"><span class="pill warn">注意</span></span></div>
+            <div class="list-row ok selected"><span class="row-main"><span class="row-title">已完成</span><span class="row-sub">选中 + ok</span></span></div>
+          </div>
+          <h3 class="section-name">.list（缺省，圆角行）</h3>
+          <div class="list">
+            <div class="list-row info compact"><span class="row-main"><span class="row-title">提示行</span></span></div>
+            <div class="list-row err compact"><span class="row-main"><span class="row-title">错误行</span></span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 底部操作条（?bar=1）：标签栏显示时自动停在栏上方 -->
+  <div class="action-bar" role="region" aria-label="已选操作" id="bar" hidden>
+    <div class="action-bar-text">已选 <b>2</b> 项</div>
+    <div class="action-bar-actions"><button class="btn-ghost" type="button" id="bar-clear">清空</button><button class="btn" type="button" id="bar-go">提交</button></div>
+  </div>
+
+  <!-- 底部标签栏：放在 .app-frame 末尾；当前项 aria-current="page" -->
+  <nav class="app-tabbar" aria-label="主导航" data-nav>
+    <a class="app-tab" href="?tab=home" data-tab="home"><i data-icon="house"></i><span class="app-tab-label">首页</span></a>
+    <a class="app-tab" href="?tab=todo" data-tab="todo"><i data-icon="bell"></i><span class="app-tab-label">待办</span><span class="badge">3</span></a>
+    <a class="app-tab" href="?tab=calendar" data-tab="calendar"><i data-icon="calendar"></i><span class="app-tab-label">日历</span><span class="badge-dot"></span></a>
+    <a class="app-tab" href="?tab=settings" data-tab="settings"><i data-icon="settings"></i><span class="app-tab-label">设置</span></a>
+  </nav>
+</div>
+
+<script type="module">
+  import { enhanceIcons } from "../icons.js";
+  import { enhanceSelects } from "../glide-select.js";
+  import { toast } from "../toast.js";
+
+  const q = new URLSearchParams(location.search);
+  const isFrame = q.get("frame") === "1";
+  if (isFrame) document.documentElement.classList.add("is-frame");
+
+  /** 生成保留其余参数的链接（演示用；真实应用由服务端 / 路由给出） */
+  const link = (patch) => {
+    const p = new URLSearchParams(location.search);
+    for (const [k, v] of Object.entries(patch)) p.set(k, v);
+    return `?${p}`;
+  };
+
+  // 导航当前项（顶部 .tabs 与底部 .app-tabbar 同一份）
+  const tab = q.get("tab") || "home";
+  for (const a of document.querySelectorAll("[data-nav] [data-tab]")) {
+    a.href = link({ tab: a.dataset.tab });
+    if (a.dataset.tab === tab) {
+      a.setAttribute("aria-current", "page");
+      if (a.classList.contains("tab")) a.classList.add("active");
+    }
+  }
+
+  // 期间切换器：按 ?m / ?y 填链接；端点去掉 href，补 role="link" + aria-disabled
+  const MIN_M = "2025-01", MAX_M = "2026-12", MIN_Y = 2019, MAX_Y = 2026;
+  const m = /^\d{4}-\d{2}$/.test(q.get("m") || "") && q.get("m") >= MIN_M && q.get("m") <= MAX_M ? q.get("m") : "2026-11";
+  const y = Math.min(MAX_Y, Math.max(MIN_Y, Number(q.get("y")) || 2026));
+  const shiftM = (ym, d) => { const [a, b] = ym.split("-").map(Number); const t = a * 12 + (b - 1) + d; return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, "0")}`; };
+  const labelM = (ym) => { const [a, b] = ym.split("-"); return `${a} 年 ${Number(b)} 月`; };
+  const setEnd = (el, href, label, endLabel) => {
+    if (href) { el.href = href; el.removeAttribute("role"); el.removeAttribute("aria-disabled"); el.setAttribute("aria-label", label); }
+    else { el.removeAttribute("href"); el.setAttribute("role", "link"); el.setAttribute("aria-disabled", "true"); el.setAttribute("aria-label", endLabel); }
+  };
+  for (const nav of document.querySelectorAll('[data-period="month"]')) {
+    const prev = shiftM(m, -1), next = shiftM(m, 1);
+    setEnd(nav.querySelector(".period-prev"), prev >= MIN_M && link({ m: prev }), `上一月：${labelM(prev)}`, "上一月（已是最早）");
+    setEnd(nav.querySelector(".period-next"), next <= MAX_M && link({ m: next }), `下一月：${labelM(next)}`, "下一月（已是最新）");
+    nav.querySelector("[data-label]").textContent = labelM(m);
+    const menu = nav.querySelector("[data-menu]");
+    if (menu) {
+      for (let k = MAX_M; k >= MIN_M; k = shiftM(k, -1)) {
+        const a = document.createElement("a");
+        a.className = "menu-item";
+        a.href = link({ m: k });
+        a.textContent = labelM(k);
+        if (k === m) a.setAttribute("aria-current", "page");
+        menu.append(a);
+      }
+      nav.querySelector("summary").setAttribute("aria-label", `选择月份，当前 ${labelM(m)}`);
+    }
+  }
+  for (const nav of document.querySelectorAll('[data-period="year"]')) {
+    setEnd(nav.querySelector(".period-prev"), y > MIN_Y && link({ y: y - 1 }), `上一年：${y - 1} 年`, "上一年（已是最早）");
+    setEnd(nav.querySelector(".period-next"), y < MAX_Y && link({ y: y + 1 }), `下一年：${y + 1} 年`, "下一年（已是最新）");
+  }
+  const ys = document.getElementById("year-select");
+  ys.value = String(y);
+  ys.addEventListener("change", () => { location.href = link({ y: ys.value }) + "#period"; });
+
+  enhanceIcons();
+  enhanceSelects();
+
+  // 预览框与操作条
+  if (!isFrame) {
+    const base = new URLSearchParams(location.search);
+    base.delete("bar");
+    base.set("frame", "1");
+    document.getElementById("pv1").src = `?${base}`;
+    base.set("bar", "1");
+    document.getElementById("pv2").src = `?${base}`;
+    document.getElementById("bar-link").href = link({ bar: "1" });
+  }
+  const bar = document.getElementById("bar");
+  if (q.get("bar") === "1") bar.hidden = false;
+  document.getElementById("bar-clear").addEventListener("click", () => { bar.hidden = true; showSpace(); });
+  document.getElementById("bar-go").addEventListener("click", () => toast("已提交 2 项", { tone: "ok" }));
+  document.getElementById("retry").addEventListener("click", () => toast("重试中…", { tone: "info" }));
+  document.getElementById("toast-btn").addEventListener("click", () => toast("toast 停在底部标签栏 / 操作条上方", { tone: "info" }));
+
+  const out = document.getElementById("space-out");
+  const showSpace = () => { out.textContent = getComputedStyle(document.documentElement).getPropertyValue("--tabbar-space").trim() || "未设置（标签栏未显示）"; };
+  showSpace();
+  addEventListener("resize", showSpace);
+</script>
+</body>
+</html>

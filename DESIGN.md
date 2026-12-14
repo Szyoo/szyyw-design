@@ -131,7 +131,7 @@ z-index 20  .section-head.sticky  吸顶小标题（v0.22.0，内容层里；被
 z-index 21  .page-head.sticky     吸顶标题行（v0.22.0；低于应用自己的顶栏 30，不盖工具位 / 弹层 / sheet）
 z-index 29  .app-frame::before   状态栏遮罩（v0.32.0，§16.6；内容层里、fixed、高 = 顶部安全区，盖住上滚的内容，低于顶栏）
 z-index 30  侧栏 / 顶栏（sticky/fixed + backdrop-blur）
-z-index 40  底部导航 / .action-bar 底部操作条（v0.30.0，§16.4）
+z-index 40  底部导航 .app-tabbar（v0.34.0，§16.7）/ .action-bar 底部操作条（v0.30.0，§16.4）
 z-index 45  .corner-tools    右上角工具位
 z-index 46  .corner-panel    工具位弹层（外观 / 背景参数、应用切换器、账户菜单、语言；无遮罩）
 z-index 50  .overlay         弹层遮罩（Portal 挂 body，避开 transform 包含块陷阱）
@@ -678,6 +678,9 @@ Chrome 的 iCloud 密码扩展不看 `<form>`，而是把整页的 input / texta
   `mountAppearance({ reload })` / `mountAppearancePanel({ reload })`、`chromeText().reload`；`.panel-reload` 是内部类
 - v0.31.0 新增（§16.5、§15）：`.thumb-strip-empty`（`.sm` `.lg`）`.sheet-grabber`；属性 `data-lightbox-src` `data-lightbox-thumb` `data-lightbox-w` `data-lightbox-h` `data-lightbox-group`，
   `data-drag-close` `data-dragging`（overlay.js 写在 `.sheet` 上）；CSS 变量 `--lightbox-h`；JS `./lightbox`（`openLightbox` `enhanceLightbox` `LIGHTBOX_TEXTS`）、`mountOverlay({ dragClose })` 与 handle 的 `dragBy` `release`
+- v0.34.0 新增（§16.7）：`.app-tabbar` `.app-tab`（`[aria-current="page"]`）`.app-tab-label` `.tabbar-hide`；
+  `.period-nav` `.period-prev` `.period-next` `.period-current`（span / a / details）`.period-select`；`.list-row.ok/.warn/.err/.info/.idle`；
+  CSS 变量 `--tabbar-space`（包写，可读）；`--mask-chevron-*` 是内部变量，别引用
 - v0.24.0 新增（§16）：`.depth-carousel` 及其 `__*` 子类与状态类、CSS 变量 `--dc-height` `--dc-min-height` `--dc-tint` `--dc-fit`；JS `./depth-carousel`（`mountDepthCarousel`）
 - v0.15.0 新增（§14）：JS `./techtext`（`mountTechText` `enhanceTechText` `DEFAULTS`）、`mountChrome({ techText })` 与 `handle.techText`；
   类 `.tech-text`（JS 加在被增强的元素上，可用来写选中色等外观）。`.tech-text-canvas` 是内部实现，别套用
@@ -707,7 +710,7 @@ Chrome 的 iCloud 密码扩展不看 `<form>`，而是把整页的 input / texta
 | `.callout` + `.ok/.warn/.err/.info` | 提示条：tint 底 + 同色描边；首个 `<strong>` 着语义色；info 用 `--info`（v0.28.0 起，之前跟 accent） | 各处内联 style 的提示块 |
 | `.tabs > .tab` | 选中 `.active` 或 `[aria-selected="true"]`；`.tabs.compact` 紧凑；`.tabs.scroll` 不换行横滚（v0.23.0 起外观见 §12.1） | jppost / 某看板类应用 `.nav-tabs .tab`（样子一致）、portal `.tab-bar .tab-btn` |
 | `.seg > button` | 分段控件，选中 `.active` 或 `aria-pressed="true"`（v0.23.0 起与 `.tabs` 同一外观，§12.1） | 某看板类应用 `.mode-switch`、portal `.lay-seg`（cosme 的 `.acct-seg` 是账号进度条的色段，不是分段控件，不在此列） |
-| `toast()`（toast.js） | `toast(msg, { tone, timeout })`，底部居中堆叠、aria-live；有底部导航时设 `--toast-offset`。v0.19.0 起为 Swipe Toast（下滑关闭，§16） | portal `toast.jsx`、某控制台类 / 看板类应用 `.toast` |
+| `toast()`（toast.js） | `toast(msg, { tone, timeout })`，底部居中堆叠、aria-live；自写底部导航时设 `--toast-offset`（v0.34.0 起用 `.app-tabbar` 的不用设，§16.7）。v0.19.0 起为 Swipe Toast（下滑关闭，§16） | portal `toast.jsx`、某控制台类 / 看板类应用 `.toast` |
 | `.field.small` | 紧凑输入（md 档 36、14px）；触屏 / ≤640px 仍 16px 防 iOS 缩放，触屏最低 40 | portal `.field-small`、某看板类应用 `select.field.small` |
 | `.field:disabled` / `.switch:disabled` | 熄灭态 | — |
 | `.spinner`（`.lg`） | 跟随文字色与字号；减少动效时停转但可见 | 各自的「加载中…」文字 / 自写转圈 |
@@ -1142,7 +1145,7 @@ cell.innerHTML = iconSvg("copy");                    // 字符串：模板拼接
 - 容器：`.list`（行间 2px、圆角悬停，像菜单）· `.list.divided`（行间 `--row-line` 分隔线、行不圆角）· `.list.gap`（每行一块 `.inner` 式卡内块，行间 8px）；
   `.list.bleed` 把行拉到卡片内边距外、悬停底铺满卡片宽（`--inset` 缺省 16，同 `.inset-list`）。`ul.list` / `ol.list` 自动去掉列表样式。
 - 状态：`a` / `button` / `[role=option]` / `[tabindex]` 的行可点——无边框时悬停衬 `--hover-tint`，`.list.gap` 里悬停描边 `--hover-border`；按下叠一层衬底；焦点环向内收 2px。
-  选中 `.selected` / `[aria-selected=true]` / `[aria-current]` 用着色族（`--selected-bg` + 1px `--selected-border`）；禁用 `:disabled` / `[aria-disabled=true]` 为 .45。不提供 `.danger` 行（危险操作放进行尾菜单）。
+  选中 `.selected` / `[aria-selected=true]` / `[aria-current]` 用着色族（`--selected-bg` + 1px `--selected-border`，悬停不变）；禁用 `:disabled` / `[aria-disabled=true]` 为 .45。不提供 `.danger` 行（危险操作放进行尾菜单）。
 - `.avatar`：36 圆形首字母或图片（`.sm` 28），底 `--selected-bg`、字 accent。
 - 与旧类：新写的列表一律用 `.list-row`。`.row-hover` + `.inset-list`（v0.17.0）等价于 `.list.bleed > .list-row`；`.msg-list` / `.msg-item` 保留给通知面板（未读加粗、圆点淡化的语义）；三者都不删。
 
@@ -1418,8 +1421,9 @@ cell.innerHTML = iconSvg("copy");                    // 字符串：模板拼接
 </div>
 ```
 
-- 缺省 `position: fixed` 贴底居中：宽 `min(--action-bar-w 720px, 100% − 32)`，底距 `--action-bar-offset`（16）+ `env(safe-area-inset-bottom)`；`--sheet-bg` 玻璃 + `--pop-shadow`、圆角 16、入场 `rise`。
-- 层级 40（同底部导航）：低于 `.overlay` / `.sheet` 50、`.menu` 55、toast 60，弹层打开时盖住它。页面有底部导航时设 `--action-bar-offset: calc(var(--nav-h) + 12px)`。
+- 缺省 `position: fixed` 贴底居中：宽 `min(--action-bar-w 720px, 100% − 32)`，底距 `--action-bar-offset`（16）+ `--tabbar-space`（v0.34.0，底部标签栏显示时为栏高）+ `--safe-bottom`；`--sheet-bg` 玻璃 + `--pop-shadow`、圆角 16、入场 `rise`。
+- 层级 40（同底部导航）：低于 `.overlay` / `.sheet` 50、`.menu` 55、toast 60，弹层打开时盖住它。用包里的底部标签栏 `.app-tabbar`（§16.7）时自动让开，不用设；
+  自写底部导航的页面设 `--action-bar-offset: calc(var(--nav-h) + 12px)`。
 - 显示时（没有 `hidden`）自动：`--toast-offset` 抬到操作条上方；`.app-main` 末尾补一段同高留白（`::after`，高 `--action-bar-space`），最后一行内容滚得出来。不用 `.app-main` 的页面自己用 `padding-bottom: var(--action-bar-space)`。
 - ≤640px：左右各留 8、按钮换到下一行等分撑满。`.sticky`：改为 `position: sticky` 留在文档流（贴所在滚动容器底部，比如长表单页尾），不触发上面的全局调整。
 - `.inline`（v0.33.0）：右侧只有紧凑小控件（徽标、`.btn-icon`、小按钮）时用，窄屏下不另起一行、按钮不撑满；说明文字可换行。适合状态条。
@@ -1586,9 +1590,9 @@ const unfit = fitViewport();     // 离开整屏页面（SPA 换路由）时调 
 ### 安全区 `--safe-bottom`
 
 - `tokens.css`：`--safe-bottom: env(safe-area-inset-bottom, 0px)`；`html.kb-open` 下为 `0px`（键盘盖住了 Home 指示条，那段留白不需要了）。
-- 包里贴底的组件都用它：`.action-bar`（含 `.sticky` 与 ≤640px）、`.drawer` 底边与 ≤640px 的 `.drawer-foot`、`.sheet-foot`、`.lightbox-body`、`.toast-region`。
+- 包里贴底的组件都用它：`.action-bar`（含 `.sticky` 与 ≤640px）、`.drawer` 底边与 ≤640px 的 `.drawer-foot`、`.sheet-foot`、`.lightbox-body`、`.toast-region`、`.app-tabbar`（v0.34.0）。
   **应用自己贴底的元素也用 `var(--safe-bottom)`，不要直接写 `env(safe-area-inset-bottom)`。**
-- `.app-frame` 底部 `padding-bottom: var(--safe-bottom)`：文档滚动的页面滚到底时，最后一块内容不被 Home 指示条盖住（全局 border-box，不会多出滚动）。
+- `.app-frame` 底部 `padding-bottom: var(--safe-bottom)`：文档滚动的页面滚到底时，最后一块内容不被 Home 指示条盖住（全局 border-box，不会多出滚动）。底部标签栏显示时再加 `--tabbar-space`（v0.34.0，§16.7）。
 - 横屏：`.app-main` 与单用的 `.auth-shell` 左右内距取 `max(原内距, env(safe-area-inset-left / right) + --sp-2)`，刘海 / 灵动岛一侧让开。
 - 顶部：`.app-frame::before` 是 fixed 的状态栏遮罩（z 29，§3）——高 = 顶部安全区，底色 `--bg`，下沿渐隐 `--sp-2`（不超过安全区），`pointer-events: none`；
   竖屏主屏 App 上滚的内容不再从时间 / 电量图标底下穿过。盖住内容与吸顶标题，低于应用顶栏（30）、工具位、弹层、toast。
@@ -1636,6 +1640,104 @@ autoUpdate({
 - 应用侧原来的实现（内联 visualViewport 脚本、`--app-h` / `kb-open`、自写的版本检查与 `idle()`、整屏页面的 `html, body { height: 100%; overflow: hidden }`）
   → `fitViewport()`、`autoUpdate({ current, check, isBusy })`、`body.app-screen` + `.app-fill`。注意 `kb-open` 现在加在 `<html>` 上（原来在 body 上的选择器要改）。
 - 自写的 `env(safe-area-inset-bottom)` → `var(--safe-bottom)`；自写的「输入框 pointerdown 时是否已有焦点」逻辑 → `focusInput(input, { hadFocus })`。
+
+## 16.7 底部标签栏 · 期间切换器 · 列表行状态（v0.34.0）
+
+手机一级导航、按月 / 按年翻看的页面、待办列表各站都要用，收进包里。全部纯 CSS（中间下拉可选接 Glide Select），按 §3.1 刻度，颜色只从 token；
+纯新增，旧类不变。贴底组件的位置里多加了一项 `--tabbar-space`，只有页面里有 `.app-tabbar` 且它正显示时才不为 0。
+手测页 `demo/components-v034.html`（`?scheme=light`、`?bar=1` 显示操作条，页内有 375 宽预览框）。
+
+### 底部标签栏 `.app-tabbar > .app-tab`
+
+```html
+<!-- 顶部一级导航照常写，加 .tabbar-hide；底部标签栏写在 .app-frame 末尾。两份同一组链接，由 CSS 切换显示 -->
+<nav class="tabs tabbar-hide" aria-label="主导航">
+  <a class="tab active" href="/" aria-current="page"><i data-icon="house"></i>首页</a>
+  <a class="tab" href="/todo"><i data-icon="bell"></i>待办<span class="badge">3</span></a>
+</nav>
+…
+<nav class="app-tabbar" aria-label="主导航">
+  <a class="app-tab" href="/" aria-current="page"><i data-icon="house"></i><span class="app-tab-label">首页</span></a>
+  <a class="app-tab" href="/todo"><i data-icon="bell"></i><span class="app-tab-label">待办</span><span class="badge">3</span></a>
+</nav>
+```
+
+- **何时显示**：`(max-width: 767px)`，或 `(display-mode: standalone) and (pointer: coarse)`（手机 / 平板「添加到主屏幕」后打开，横屏、iPad 宽屏也算）；其余情况 `display: none`。
+  桌面浏览器把站点装成 App（精确指针）时宽窗仍用顶部 `.tabs`——底部标签栏是触屏的拇指区设计，鼠标用顶部导航更顺手。
+- **与顶部 `.tabs` 互斥**：页面同时写两者，顶部一级导航（以及任何「有底部标签栏时就不要」的元素）加 `.tabbar-hide`，标签栏显示时它被隐藏；
+  页面里没有 `.app-tabbar`（或它带 `hidden`）时 `.tabbar-hide` 不起作用。二级导航 `.tabs.scroll` 不加，照常显示。
+- **结构**：`.app-tab` 是 `a`（或 SPA 里的 `button`），里面一枚 `./icons` 图标（22px）+ `.app-tab-label`（11px，单行省略）+ 可选 `.badge` / `.badge-dot`（贴在图标右上角，描边用栏底色）。
+  建议 3–5 项；每项整格（高 `--nav-h` 62，宽度均分、宽屏每项最宽 128 并居中）都是点按区，远大于 `--h-touch`。
+- **当前项**：`aria-current="page"`——字色 `--text` / 600，图标 accent，图标后一块着色族指示块（`--selected-bg` + 1px `--selected-border`）；
+  悬停（`hover: hover`）衬 `--hover-tint`，按下 `scale(.97)`，焦点环向内收 2px，禁用 `[aria-disabled=true]` .45。选中态由服务端 / 路由写，包里没有 JS。
+- **外观与层级**：fixed 贴底，`--sheet-bg` 毛玻璃 + 上沿 `--glass-border` 细线；高 `--nav-h` + `--safe-bottom`（Home 指示条垫在栏里），横屏左右让开安全区；
+  层级 40（§3「底部导航」），低于 `.overlay` / `.sheet` / `.drawer`、`.menu`、toast——弹层与抽屉打开时盖住它。
+- **自动让位**：标签栏显示时 `:root` 上写 `--tabbar-space`（= `--nav-h`，不含安全区），包里这些位置都加上它：
+  `.app-frame` 底部内距（文档滚动页滚到底不被栏挡住）、toast 区（停在栏上方）、`.action-bar`（fixed 与宽屏 `.sticky` 都停在栏上方；≤640px 的 `.sticky` 改为贴在栏上沿、安全区归栏）、
+  `body.app-screen` 的 `.app-frame`（整屏页面让出栏高，输入栏原有的 `--safe-bottom` 内距正好垫在栏里那段安全区上）。
+  应用自己贴底的元素同样写 `bottom: calc(… + var(--tabbar-space, 0px) + var(--safe-bottom))`。
+- **键盘弹起**（`html.kb-open`，§16.6 `fitViewport()`）：标签栏收起，`--tabbar-space` 归零，输入栏贴着键盘；`.tabbar-hide` 的元素保持隐藏，不跳版。
+- 不提供 `mountTabbar`：显示切换、让位、选中态都不需要 JS。徽标数字由应用渲染。
+- 迁移：自写的手机底部导航（fixed + 自写安全区 + 手调 `--toast-offset` / `--action-bar-offset`）→ `.app-tabbar`，同时删掉手调的两个变量
+  （它们是「栏上方再留多少」，标签栏的高已由 `--tabbar-space` 另外加上，不删会多抬一截）；手机上隐藏顶部导航的自写媒体查询 → `.tabbar-hide`。
+
+### 期间切换器 `.period-nav`
+
+```html
+<nav class="period-nav" aria-label="月份">
+  <a class="period-prev" href="?m=2026-10" rel="prev" aria-label="上一月：2026 年 10 月"></a>
+  <span class="period-current">2026 年 11 月</span>
+  <a class="period-next" role="link" aria-disabled="true" aria-label="下一月（已是最新）"></a>   <!-- 端点：不写 href，补 role="link" -->
+</nav>
+
+<!-- 中间换成纯 HTML 下拉（链接列表） -->
+<details class="period-current">
+  <summary aria-label="选择月份，当前 2026 年 11 月">2026 年 11 月</summary>
+  <div class="menu">
+    <a class="menu-item" href="?m=2026-12">2026 年 12 月</a>
+    <a class="menu-item" href="?m=2026-11" aria-current="page">2026 年 11 月</a>
+    <div class="menu-sep"></div>
+    <a class="menu-item" href="?m=2025-12">2025 年 12 月</a>
+  </div>
+</details>
+
+<!-- 或 Glide Select（分组用 optgroup） -->
+<select class="period-select" data-glide aria-label="选择年度">
+  <optgroup label="近三年"><option value="2026" selected>2026 年</option>…</optgroup>
+</select>
+```
+
+- **结构**：‹ 当前 › 三段在同一个描边框里（md 档 36，触屏 40；`--control-border` 描边、`--field-bg` 底、圆角 8），宽度随内容，`max-width: 100%`。
+  前后键是方形 `.period-prev` / `.period-next`，留空自动画 chevron（也可放 `./icons` 图标），悬停衬底、按下 .97、焦点环向内收 2px。
+- **链接式、不依赖 JS**：前后键写 `<a href>`（翻期间就是换 URL，服务端渲染直接可用）；SPA 里写 `<button type="button">` 同样成立。
+- **端点禁用**：去掉 `href`，补 `role="link"`，再加 `aria-disabled="true"`（`button` 用 `disabled`）——熄灭 .45、不可点、键盘 Tab 跳过（没有 href 的 a 不可聚焦，别加 `tabindex`）。
+  没有 href 的 `a` 不再是链接，`aria-label` 和 `aria-disabled` 读屏都不认；补上 `role="link"`，读屏才会把它读成一个停用的链接（连同 `aria-label`）。
+  只标 `aria-disabled` 却留着 href 时鼠标点不动，但键盘回车仍会跳转，所以端点务必去掉 href。
+- **读屏**：外层 `nav` 写 `aria-label`（「月份」「年度」）；前后键是空的，必须写 `aria-label`，建议带上目标期间（「上一月：2026 年 10 月」），端点写明原因（「已是最新」）；`rel="prev"` / `"next"` 可选。
+- **中间三选一**：
+  - `span.period-current`：纯显示（600、等宽数字）。也可以是 `a.period-current`（例如点击回到本期）。
+  - `details.period-current`：`summary`（带下箭头）+ `.menu` 链接列表，纯 HTML 下拉；菜单在当前值下方居中、最多约 9 行高后滚动，当前项 `aria-current="page"` 着色。
+    原生 details 不会点外面自动收起、Esc 也不关——选了链接就跳页，影响不大；要这些行为用下面的 Glide Select。
+  - `select.period-select`：没挂 JS 时是去掉描边的原生 select；挂 `enhanceSelects()`（`data-glide`）后变成 Glide Select（键盘 ↑↓ / 字母跳转、`optgroup` 分组、菜单挂 body 不被裁），
+    触发器的描边与底去掉、融进外框。选中后跳转要应用写一行：`select.addEventListener("change", () => location.href = urlFor(select.value))`。
+- 放在 `.page-head.sticky` / `.section-head` 的右侧即可（都是 flex 行）。不提供键盘 ← → 翻期间（页面上可能有多个切换器，交给应用按需加）。
+- 迁移：各页自写的「‹ 上一月 | 2026-11 | 下一月 ›」链接组、年份 `<select onchange>` → `.period-nav`。
+
+### 列表行状态色条 `.list-row.ok / .warn / .err / .info / .idle`
+
+```html
+<div class="list divided">
+  <a class="list-row err" href="…"><span class="row-lead"><span class="dot err"></span></span>
+    <span class="row-main"><span class="row-title">同步失败</span><span class="row-sub">上游接口超时 · 10:42</span></span><span class="row-end"><span class="row-chevron"></span></span></a>
+  <div class="list-row warn">…</div>
+</div>
+```
+
+- 与表格行 `tr.ok/.warn/.err/.info/.idle`（§16.4）同一写法同一色值：左侧 3px 色条（`--row-tone`，`.idle` 为 `--text-dim` 45%），`.err` 再加淡红底 `--tint-red-bg`。
+  三种容器（`.list` 圆角行、`.divided`、`.gap`）与 `.compact` / `.dense` / `.multiline` 都适用；圆角行的色条随圆角弯曲。
+- 与选中（`.selected` / `[aria-selected]` / `[aria-current]`）、按下叠用时色条保留，选中行（含 `.err`）悬停仍是选中底；未选中的 `.err` 可点行悬停在淡红底上再叠一层衬底。
+- 状态是逐行的，写在 `.list-row` 上（写在 `.list` 容器上不生效）。行首的 `.dot` 是否同时放由应用决定（色条表示整行状态，点适合表示多种状态之一）。
+- 迁移：待办 / 告警列表里自写的 `border-left` 状态条、`.row-warn` 一类 → `.list-row.warn` 等。
 
 ## 17. 出处与许可
 
