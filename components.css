@@ -1207,6 +1207,7 @@ input[type="month"].field::-webkit-date-and-time-value {
 }
 
 .bar-fill {
+  display: block; /* v0.35.4：写成 <span> 时宽高原来不生效，条里看不到填色 */
   height: 100%;
   border-radius: var(--r-pill);
   background: var(--grad);
@@ -5733,6 +5734,11 @@ details.period-current > .menu {
 .stat.hero .stat-value + :is(.stat-foot, .stat-sub) { margin-top: var(--sp-2); }
 .stat.hero > .disclosure.flush { margin-top: var(--sp-2); }
 .stat-grid > .stat.hero { grid-column: 1 / -1; }
+/* v0.35.4：auto-fit 网格里有跨满整行的项时，空轨道不会折叠，同行其余格只占一部分宽。
+   有主数字块时改用换行 flex：主数字块独占一行，其余格按 --stat-min 起步平分剩余宽度 */
+.stat-grid:has(> .stat.hero) { display: flex; flex-wrap: wrap; }
+.stat-grid:has(> .stat.hero) > * { flex: 1 1 var(--stat-min, 150px); min-width: 0; }
+.stat-grid:has(> .stat.hero) > .stat.hero { flex-basis: 100%; }
 @media (min-width: 900px) {
   .stat.hero .stat-value { font-size: calc(var(--fs-2xl) * 1.5); }
 }
