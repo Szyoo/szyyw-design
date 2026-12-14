@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.35.3 — 2026-12-15
+
+**修复**
+- `.callout` 与 `.row` / `.spread` / `.stack` 同写时排版不生效：`.callout` 的 `display: block` 写在布局工具类之后、同特异度，覆盖了它们的 `display: flex`，按钮换到下一行、`gap` 无效。`.callout` 的 `display` 改用 `:where()` 声明（0 特异度），单写时仍是块级。
+
 ## v0.35.2 — 2026-12-15
 
 **可见变化**

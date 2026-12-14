@@ -1801,9 +1801,10 @@ table.tbl {
 
 /* ---------- 提示条（.callout）----------
    <div class="callout warn"><strong>注意</strong> 这一步不可撤销。</div>
-   变体 .ok / .warn / .err / .info；不带变体是中性灰 */
+   变体 .ok / .warn / .err / .info；不带变体是中性灰。
+   display 用 :where() 降到 0 特异度（v0.35.3）：和 .row / .spread / .stack 同写时由它们决定排版，单写仍是块级（a.callout 也是） */
+:where(.callout) { display: block; }
 .callout {
-  display: block;
   padding: var(--sp-3) var(--sp-4);
   border-radius: var(--r-md);
   border: 1px solid var(--glass-border);
